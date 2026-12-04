@@ -33,15 +33,28 @@ jobs:
           gradle-version: '8.7'
 
       - name: Unit tests
-        run: gradle testDebugUnitTest --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle testDebugUnitTest --no-daemon --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/ci-build.log"
 
       - name: Assemble debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
-
-      - name: Show test results on failure
-        if: failure()
         run: |
-          find . -name "*.xml" -path "*test-results*" -print -exec cat {} \; || true
+          set -o pipefail
+          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee -a "$GITHUB_WORKSPACE/ci-build.log"
+
+      # Public build logs are hard to read through the API, so the failure
+      # output is pushed to a throwaway branch for inspection.
+      - name: Publish failure log
+        if: failure()
+        working-directory: ${{ github.workspace }}
+        run: |
+          tail -n 400 ci-build.log > ci-failure.txt || true
+          git config user.name "ci"
+          git config user.email "ci@localhost"
+          git checkout -B ci-logs
+          git add -f ci-failure.txt
+          git commit -m "ci: failure log" || true
+          git push -f origin ci-logs || true
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
