@@ -27,7 +27,9 @@ android {
                 storeFile = storeFileRef
                 storePassword = "pestoo-test-store"
                 keyAlias = "ir.pestoo.mayket"
-                keyPassword = "pestoo-test-key"
+                // PKCS12 (the keytool default) ignores -keypass and protects
+                // the key with the store password, so both must match here.
+                keyPassword = "pestoo-test-store"
             }
         }
     }
