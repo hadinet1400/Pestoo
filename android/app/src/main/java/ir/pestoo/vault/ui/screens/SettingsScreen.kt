@@ -125,12 +125,12 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
                         FilterChip(
                             text = strings.languageFa,
                             selected = vm.locale == AppLocale.FA,
-                            onClick = { vm.setLocale(AppLocale.FA) },
+                            onClick = { vm.updateLocale(AppLocale.FA) },
                         )
                         FilterChip(
                             text = strings.languageEn,
                             selected = vm.locale == AppLocale.EN,
-                            onClick = { vm.setLocale(AppLocale.EN) },
+                            onClick = { vm.updateLocale(AppLocale.EN) },
                         )
                     }
                 }

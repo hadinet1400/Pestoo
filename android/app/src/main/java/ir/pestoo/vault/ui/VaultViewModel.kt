@@ -223,7 +223,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         search = ""
     }
 
-    fun setSearch(value: String) {
+    fun updateSearch(value: String) {
         search = value
     }
 
@@ -231,12 +231,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         kinds = if (kind in kinds) kinds - kind else kinds + kind
     }
 
-    fun setScope(next: Scope) {
+    fun updateScope(next: Scope) {
         scope = next
         if (next == Scope.TRASH) currentFolderId = null
     }
 
-    fun setSort(key: SortKey) {
+    fun updateSort(key: SortKey) {
         sort = key
     }
 
@@ -317,7 +317,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun setLocale(next: AppLocale) {
+    fun updateLocale(next: AppLocale) {
         locale = next
     }
 

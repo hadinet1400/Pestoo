@@ -190,13 +190,13 @@ fun VaultScreen(
 
             OutlinedTextField(
                 value = vm.search,
-                onValueChange = vm::setSearch,
+                onValueChange = vm::updateSearch,
                 singleLine = true,
                 placeholder = { Text(strings.searchPlaceholder, style = MaterialTheme.typography.bodyMedium) },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 trailingIcon = {
                     if (vm.search.isNotEmpty()) {
-                        IconButton(onClick = { vm.setSearch("") }) {
+                        IconButton(onClick = { vm.updateSearch("") }) {
                             Icon(Icons.Filled.Close, contentDescription = null)
                         }
                     }
@@ -221,14 +221,14 @@ fun VaultScreen(
                     FilterChip(
                         text = strings.allFiles,
                         selected = vm.scope == Scope.ACTIVE,
-                        onClick = { vm.setScope(Scope.ACTIVE) },
+                        onClick = { vm.updateScope(Scope.ACTIVE) },
                     )
                 }
                 item {
                     FilterChip(
                         text = strings.trash,
                         selected = vm.scope == Scope.TRASH,
-                        onClick = { vm.setScope(Scope.TRASH) },
+                        onClick = { vm.updateScope(Scope.TRASH) },
                     )
                 }
                 val filters = listOf(
@@ -354,7 +354,7 @@ fun VaultScreen(
                     SecondaryButton(
                         text = if (vm.sort == key) "✓  $label" else label,
                         onClick = {
-                            vm.setSort(key)
+                            vm.updateSort(key)
                             sortOpen = false
                         },
                     )
