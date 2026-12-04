@@ -92,6 +92,19 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      # Keep the release to a single, always-current APK so the download link
+      # never points at an old build.
+      - name: Remove previous APKs from the release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view test-build --json assets --jq '.assets[].name' 2>/dev/null |
+            while read -r asset; do
+              [ -n "$asset" ] && gh release delete-asset test-build "$asset" --yes || true
+            done
+
       # A rolling pre-release makes the APK downloadable from a phone browser
       # without a GitHub login, which artifacts require.
       - name: Publish test APK release
