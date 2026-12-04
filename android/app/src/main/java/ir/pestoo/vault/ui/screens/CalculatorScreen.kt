@@ -67,7 +67,7 @@ fun CalculatorScreen(
         freshEntry = false
         display = when {
             display == "0" -> char.toString()
-            display.length >= 14 -> display
+            display.length >= 12 -> display
             else -> display + char
         }
     }
@@ -88,8 +88,7 @@ fun CalculatorScreen(
         val left = accumulator
         val op = pendingOp
         if (left != null && op != null) {
-            val result = apply(left, op, display.toDoubleOrNull() ?: 0.0)
-            display = format(result)
+            display = format(apply(left, op, display.toDoubleOrNull() ?: 0.0))
             accumulator = null
             pendingOp = null
             freshEntry = true
@@ -98,7 +97,7 @@ fun CalculatorScreen(
 
     fun onKey(label: String) {
         when (label) {
-            "C" -> {
+            "AC" -> {
                 display = "0"
                 accumulator = null
                 pendingOp = null
@@ -116,6 +115,8 @@ fun CalculatorScreen(
                 }
                 equals()
             }
+            "±" -> display = if (display.startsWith("-")) display.drop(1) else "-$display"
+            "%" -> display = format((display.toDoubleOrNull() ?: 0.0) / 100.0)
             "+", "-", "×", "÷" -> operator(label.first())
             "." -> if (!display.contains('.') && !freshEntry) display += "."
             else -> if (label.length == 1 && label[0].isDigit()) digit(label[0])
@@ -131,51 +132,52 @@ fun CalculatorScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 420.dp)
-                .padding(20.dp),
+                .widthIn(max = 400.dp)
+                .padding(horizontal = 16.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.Bottom,
         ) {
             Text(
                 text = display,
-                fontSize = 52.sp,
+                fontSize = 54.sp,
                 fontWeight = FontWeight.Light,
                 textAlign = TextAlign.End,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 20.dp),
+                    .padding(bottom = 18.dp, end = 6.dp),
             )
 
             val rows = listOf(
-                listOf("C", "⌫", "÷", "×"),
-                listOf("7", "8", "9", "-"),
-                listOf("4", "5", "6", "+"),
-                listOf("1", "2", "3", "="),
-                listOf("0", ".", "=", "="),
+                listOf("AC", "⌫", "%", "÷"),
+                listOf("7", "8", "9", "×"),
+                listOf("4", "5", "6", "-"),
+                listOf("1", "2", "3", "+"),
             )
 
-            rows.forEachIndexed { rowIndex, row ->
+            rows.forEach { row ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    row.forEachIndexed { index, label ->
-                        // The last row is 0, ., and a wide equals key.
-                        if (rowIndex == rows.lastIndex && index == 2) {
-                            return@forEachIndexed
-                        }
-                        val isWide = rowIndex == rows.lastIndex && index == 3
+                    row.forEach { label ->
                         CalcKey(
                             label = label,
-                            wide = isWide,
-                            accent = label == "=" || label in setOf("÷", "×", "-", "+"),
-                            modifier = if (isWide) Modifier.weight(2f) else Modifier.weight(1f),
+                            modifier = Modifier.weight(1f),
                             onClick = { onKey(label) },
                         )
                     }
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(10.dp))
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                CalcKey(label = "0", wide = true, modifier = Modifier.weight(2f)) { onKey("0") }
+                CalcKey(label = ".", modifier = Modifier.weight(1f)) { onKey(".") }
+                CalcKey(label = "=", modifier = Modifier.weight(1f)) { onKey("=") }
             }
         }
     }
@@ -184,32 +186,36 @@ fun CalculatorScreen(
 @Composable
 private fun CalcKey(
     label: String,
-    wide: Boolean,
-    accent: Boolean,
     modifier: Modifier = Modifier,
+    wide: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val isOperator = label in setOf("÷", "×", "-", "+", "=")
+    val isFunction = label in setOf("AC", "⌫", "%", "±")
+
     val container = when {
         label == "=" -> MaterialTheme.colorScheme.primary
-        accent -> MaterialTheme.colorScheme.surfaceVariant
+        isOperator -> MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+        isFunction -> MaterialTheme.colorScheme.surfaceVariant
         else -> MaterialTheme.colorScheme.surface
     }
-    val content = if (label == "=") {
-        MaterialTheme.colorScheme.onPrimary
-    } else {
-        MaterialTheme.colorScheme.onSurface
+    val content = when {
+        label == "=" -> MaterialTheme.colorScheme.onPrimary
+        isOperator -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.onSurface
     }
+
     Box(
         modifier = modifier
-            .height(62.dp)
-            .clip(if (wide) RoundedCornerShape(31.dp) else CircleShape)
+            .height(64.dp)
+            .clip(if (wide) RoundedCornerShape(32.dp) else CircleShape)
             .background(container)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            fontSize = 24.sp,
+            fontSize = if (label.length > 1) 20.sp else 25.sp,
             fontWeight = FontWeight.Medium,
             color = content,
         )

@@ -1,18 +1,86 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Shield: the vault itself. Kept inside the 18..90 safe zone. -->
+
+    <!-- Shield body -->
+    <path android:pathData="M54,17 C63,21 72,24 81,26 L81,52 C81,69 70,83 54,91 C38,83 27,69 27,52 L27,26 C36,24 45,21 54,17 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="27"
+                android:startY="17"
+                android:endX="81"
+                android:endY="91">
+                <item android:offset="0" android:color="#FF1B2942" />
+                <item android:offset="0.55" android:color="#FF121C2E" />
+                <item android:offset="1" android:color="#FF0A1120" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Cyan rim on the right edge -->
     <path
-        android:fillColor="#6C8CFF"
-        android:pathData="M54,26 L78,35 L78,55 C78,70 67,81 54,86 C41,81 30,70 30,55 L30,35 Z" />
-    <!-- Keyhole punched through, using the icon background colour. -->
+        android:pathData="M81,26 L81,52 C81,69 70,83 54,91"
+        android:strokeColor="#3FE3EA"
+        android:strokeWidth="1.7"
+        android:strokeAlpha="0.75"
+        android:strokeLineCap="round"
+        android:fillColor="@android:color/transparent" />
+
+    <!-- Inner photo frame -->
     <path
-        android:fillColor="#151922"
-        android:pathData="M54,45 m-6.5,0 a6.5,6.5 0 1,0 13,0 a6.5,6.5 0 1,0 -13,0" />
+        android:pathData="M39,34 L69,34 A4,4 0 0 1 73,38 L73,60 A4,4 0 0 1 69,64 L39,64 A4,4 0 0 1 35,60 L35,38 A4,4 0 0 1 39,34 Z"
+        android:strokeColor="#5D6E8C"
+        android:strokeWidth="1.5"
+        android:fillColor="#0E1826" />
+
+    <!-- Sun -->
     <path
-        android:fillColor="#151922"
-        android:pathData="M50.5,50 L57.5,50 L56,66 L52,66 Z" />
+        android:pathData="M44,44 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0"
+        android:fillColor="#45E8EE" />
+
+    <!-- Mountains -->
+    <path
+        android:pathData="M37,61 L47,48 L53,55 L61,44 L71,61 Z"
+        android:fillColor="#33465F" />
+    <path
+        android:pathData="M37,61 L47,48 L53,55 L47,61 Z"
+        android:fillColor="#3E5370" />
+
+    <!-- Camera lens -->
+    <path
+        android:pathData="M54,71 m-13,0 a13,13 0 1,0 26,0 a13,13 0 1,0 -26,0"
+        android:strokeColor="#4A5D7A"
+        android:strokeWidth="2"
+        android:fillColor="#0B1420" />
+
+    <!-- Aperture blades -->
+    <path
+        android:pathData="M54,71 m-8.5,0 a8.5,8.5 0 1,0 17,0 a8.5,8.5 0 1,0 -17,0"
+        android:strokeColor="#2A3A52"
+        android:strokeWidth="1.2"
+        android:fillColor="@android:color/transparent" />
+    <path
+        android:pathData="M50,63.5 L58.5,68 L54,75.5 Z"
+        android:fillColor="#3A4E6B" />
+    <path
+        android:pathData="M61,67 L60,76 L52.5,72 Z"
+        android:fillColor="#33465F" />
+    <path
+        android:pathData="M61,75 L52,78.5 L50,70 Z"
+        android:fillColor="#2C3D57" />
+    <path
+        android:pathData="M47,76.5 L47.5,68 L55.5,72 Z"
+        android:fillColor="#374B67" />
+
+    <!-- Lens glow -->
+    <path
+        android:pathData="M54,71 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0"
+        android:fillColor="#2BE0E8"
+        android:fillAlpha="0.28" />
+
 </vector>

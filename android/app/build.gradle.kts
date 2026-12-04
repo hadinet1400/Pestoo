@@ -6,7 +6,7 @@ plugins {
 // Every CI run produces a higher versionCode, so installing a new APK updates
 // the previous one instead of being refused as a downgrade.
 val ciVersionCode: Int = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-val appVersionName = "0.2.0"
+val appVersionName = "1.0.0"
 
 android {
     namespace = "ir.pestoo.vault"
@@ -66,6 +66,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     composeOptions {

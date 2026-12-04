@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import ir.pestoo.vault.crypto.BiometricGate
+import ir.pestoo.vault.data.DisguiseType
 import ir.pestoo.vault.data.FileKind
 import ir.pestoo.vault.data.LockMethod
 import ir.pestoo.vault.data.LockPrefs
@@ -27,7 +28,8 @@ sealed interface Stage {
     data object Onboarding : Stage
     data object Setup : Stage
     data object ShowRecovery : Stage
-    data object Calculator : Stage
+    data object SetupDone : Stage
+    data object Disguise : Stage
     data object Locked : Stage
     data object Vault : Stage
     data object Settings : Stage
@@ -96,6 +98,9 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     var disguiseEnabled by mutableStateOf(false)
         private set
 
+    var disguiseType by mutableStateOf(DisguiseType.CALCULATOR)
+        private set
+
     var disguiseCode by mutableStateOf("")
         private set
 
@@ -105,12 +110,13 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             lockMethod = prefs.lockMethod
             biometricEnabled = prefs.biometricEnabled && biometric.isAvailable()
+            disguiseType = prefs.disguiseType
             disguiseEnabled = prefs.disguiseEnabled && prefs.disguiseCode.length >= 4
             disguiseCode = prefs.disguiseCode
             val initialized = withContext(Dispatchers.IO) { repository.isInitialized() }
             stage = when {
                 !initialized -> Stage.Onboarding
-                disguiseEnabled -> Stage.Calculator
+                disguiseEnabled -> Stage.Disguise
                 else -> Stage.Locked
             }
         }
@@ -142,8 +148,15 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** After the recovery code screen: show a plain-language summary first. */
     fun finishRecovery() {
         recoveryCode = ""
+        refresh()
+        stage = Stage.SetupDone
+    }
+
+    /** Straight into the vault — no restart, no second unlock. */
+    fun enterVault() {
         refresh()
         stage = Stage.Vault
     }
@@ -216,11 +229,6 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         prefs.biometricEnabled = false
     }
 
-    fun biometricCipher(): javax.crypto.Cipher? =
-        runCatching { biometric.encryptionCipher() }.getOrNull()
-
-    fun biometricRequest(): Pair<javax.crypto.Cipher, ByteArray>? = biometric.decryptionRequest()
-
     fun biometricAvailable(): Boolean = biometric.isAvailable()
 
     fun biometricEnrolled(): Boolean = biometric.isEnrolled()
@@ -234,7 +242,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             kinds = emptySet()
             scope = Scope.ACTIVE
             currentFolderId = null
-            stage = if (disguiseEnabled) Stage.Calculator else Stage.Locked
+            stage = if (disguiseEnabled) Stage.Disguise else Stage.Locked
         }
     }
 
@@ -254,10 +262,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---------------------------------------------------------------- setup
 
-    fun setDisguise(enabled: Boolean, code: String) {
+    fun setDisguise(type: DisguiseType, enabled: Boolean, code: String) {
         val valid = code.length >= 4 && code.all(Char::isDigit)
-        disguiseEnabled = enabled && valid
+        disguiseType = type
+        disguiseEnabled = enabled && valid && type != DisguiseType.OFF
         disguiseCode = if (valid) code else ""
+        prefs.disguiseType = type
         prefs.disguiseEnabled = disguiseEnabled
         prefs.disguiseCode = disguiseCode
     }
@@ -423,6 +433,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             biometricEnabled = false
             disguiseEnabled = false
             disguiseCode = ""
+            disguiseType = DisguiseType.CALCULATOR
             stage = Stage.Onboarding
         }
     }
@@ -439,7 +450,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         stage = Stage.Vault
     }
 
-    /** Called when the disguise code is entered in the calculator. */
+    /** Called when the disguise code is entered on the cover screen. */
     fun openLockFromDisguise() {
         unlockError = null
         stage = Stage.Locked

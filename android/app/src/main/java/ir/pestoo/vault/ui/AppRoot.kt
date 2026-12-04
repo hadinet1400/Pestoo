@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -26,10 +27,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import ir.pestoo.vault.crypto.BiometricGate
-import ir.pestoo.vault.ui.screens.CalculatorScreen
+import ir.pestoo.vault.ui.screens.DisguiseScreen
 import ir.pestoo.vault.ui.screens.OnboardingScreen
 import ir.pestoo.vault.ui.screens.RecoveryCodeScreen
 import ir.pestoo.vault.ui.screens.SettingsScreen
+import ir.pestoo.vault.ui.screens.SetupDoneScreen
 import ir.pestoo.vault.ui.screens.SetupScreen
 import ir.pestoo.vault.ui.screens.UnlockScreen
 import ir.pestoo.vault.ui.screens.VaultScreen
@@ -40,7 +42,7 @@ fun AppRoot(vm: VaultViewModel) {
     val locale = vm.locale
     val direction = if (locale.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
     val context = LocalContext.current
-    val gate = androidx.compose.runtime.remember { BiometricGate(context) }
+    val gate = remember { BiometricGate(context) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -63,6 +65,8 @@ fun AppRoot(vm: VaultViewModel) {
         }
     }
 
+    // The direction is provided here, above every screen and Material component,
+    // so Persian always lays out right-to-left and English left-to-right.
     CompositionLocalProvider(
         LocalStrings provides locale.strings,
         LocalLayoutDirection provides direction,
@@ -91,8 +95,35 @@ fun AppRoot(vm: VaultViewModel) {
                         onDone = vm::finishRecovery,
                     )
 
-                    Stage.Calculator -> CalculatorScreen(
+                    Stage.SetupDone -> SetupDoneScreen(
+                        biometricAvailable = vm.biometricAvailable(),
+                        biometricEnabled = vm.biometricEnabled,
+                        onEnableFingerprint = {
+                            val activity = context as? FragmentActivity
+                            if (activity == null) {
+                                vm.showMessage(locale.strings.biometricFailed)
+                            } else {
+                                BiometricGate.enroll(
+                                    activity = activity,
+                                    gate = gate,
+                                    title = locale.strings.biometricPrompt,
+                                    negative = locale.strings.cancel,
+                                    onCipher = { cipher ->
+                                        vm.storeBiometricKey(cipher) { ok ->
+                                            if (!ok) vm.showMessage(locale.strings.biometricFailed)
+                                        }
+                                    },
+                                    onFailure = { vm.showMessage(locale.strings.biometricFailed) },
+                                )
+                            }
+                        },
+                        onEnter = vm::enterVault,
+                    )
+
+                    Stage.Disguise -> DisguiseScreen(
+                        type = vm.disguiseType,
                         secretCode = vm.disguiseCode,
+                        locale = locale,
                         onReveal = vm::openLockFromDisguise,
                     )
 

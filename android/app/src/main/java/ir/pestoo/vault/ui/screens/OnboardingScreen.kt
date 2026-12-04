@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -29,16 +32,20 @@ import ir.pestoo.vault.ui.LocalStrings
 import ir.pestoo.vault.ui.PrimaryButton
 import ir.pestoo.vault.ui.SecondaryButton
 
-private data class Slide(val icon: String, val title: String, val body: String)
+private data class Slide(
+    @androidx.annotation.DrawableRes val iconRes: Int,
+    val title: String,
+    val body: String,
+)
 
 @Composable
 fun OnboardingScreen(onDone: () -> Unit) {
     val strings = LocalStrings.current
     val slides = remember {
         listOf(
-            Slide("🔒", strings.onboardingTitle1, strings.onboardingBody1),
-            Slide("✈️", strings.onboardingTitle2, strings.onboardingBody2),
-            Slide("🔑", strings.onboardingTitle3, strings.onboardingBody3),
+            Slide(ir.pestoo.vault.R.drawable.ic_shield, strings.onboardingTitle1, strings.onboardingBody1),
+            Slide(ir.pestoo.vault.R.drawable.ic_shield_outline, strings.onboardingTitle2, strings.onboardingBody2),
+            Slide(ir.pestoo.vault.R.drawable.ic_key, strings.onboardingTitle3, strings.onboardingBody3),
         )
     }
     var index by remember { mutableIntStateOf(0) }
@@ -52,7 +59,12 @@ fun OnboardingScreen(onDone: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(slide.icon, fontSize = 46.sp)
+        androidx.compose.material3.Icon(
+            painter = androidx.compose.ui.res.painterResource(slide.iconRes),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(56.dp),
+        )
         Spacer(Modifier.height(24.dp))
         Text(
             text = slide.title,
@@ -102,13 +114,23 @@ fun OnboardingScreen(onDone: () -> Unit) {
     }
 }
 
+/**
+ * Scrollable, keyboard-aware page body.
+ *
+ * Earlier this was a fixed-height Box, so on shorter phones the last button of
+ * a long screen (notably the recovery-code screen) was pushed off-screen and
+ * unreachable — which looked like the app was stuck until it was restarted.
+ */
 @Composable
 fun PageContainer(content: @Composable () -> Unit) {
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp),
-        contentAlignment = Alignment.Center,
+            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .padding(horizontal = 24.dp, vertical = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
         Column(
             modifier = Modifier

@@ -26,9 +26,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.fragment.app.FragmentActivity
-import ir.pestoo.vault.crypto.BiometricGate
 import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
+import ir.pestoo.vault.BuildConfig
+import ir.pestoo.vault.crypto.BiometricGate
+import ir.pestoo.vault.data.DisguiseType
+import ir.pestoo.vault.data.LockMethod
 import ir.pestoo.vault.data.formatBytes
 import ir.pestoo.vault.i18n.AppLocale
 import ir.pestoo.vault.ui.FilterChip
@@ -49,14 +52,14 @@ private enum class Panel { MAIN, PRIVACY, ABOUT }
 @Composable
 fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
     val strings = LocalStrings.current
+    val context = LocalContext.current
+    val gate = remember { BiometricGate(context) }
     var panel by remember { mutableStateOf(Panel.MAIN) }
     var confirmDelete by remember { mutableStateOf(false) }
     var passcodeSheet by remember { mutableStateOf(false) }
     var recoverySheet by remember { mutableStateOf(false) }
     var disguiseSheet by remember { mutableStateOf(false) }
     var biometricError by remember { mutableStateOf<String?>(null) }
-    val context = LocalContext.current
-    val gate = remember { BiometricGate(context) }
 
     if (panel == Panel.PRIVACY) {
         Column(
@@ -96,7 +99,6 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
         ) {
             TopBar(title = strings.aboutTitle, onBack = { panel = Panel.MAIN })
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("🔒", style = MaterialTheme.typography.headlineLarge)
                 Text(strings.appName, style = MaterialTheme.typography.headlineLarge)
                 Text(
                     strings.appTagline,
@@ -105,8 +107,15 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
                 )
                 Text(strings.aboutBody, style = MaterialTheme.typography.bodyMedium)
                 SectionCard {
-                    InfoRow(strings.version, "0.2.0")
+                    InfoRow(strings.version, BuildConfig.VERSION_NAME)
+                    InfoRow(strings.buildLabel, BuildConfig.VERSION_CODE.toString())
                 }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "© 2026 ${strings.appName}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         return
@@ -181,28 +190,24 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
                             biometricError = null
                             if (!enable) {
                                 vm.disableBiometric()
-                            } else if (!vm.biometricAvailable()) {
-                                biometricError = strings.biometricUnavailable
-                            } else {
-                                // The live data key is wrapped by an OS-gated
-                                // Keystore key, so enrolling needs a prompt.
-                                val activity = context as? FragmentActivity
-                                if (activity == null) {
-                                    biometricError = strings.biometricUnavailable
-                                } else {
-                                    BiometricGate.enroll(
-                                        activity = activity,
-                                        gate = gate,
-                                        title = strings.biometricPrompt,
-                                        negative = strings.cancel,
-                                        onCipher = { cipher ->
-                                            vm.storeBiometricKey(cipher) { ok ->
-                                                if (!ok) biometricError = strings.biometricFailed
-                                            }
-                                        },
-                                        onFailure = { biometricError = strings.biometricFailed },
-                                    )
-                                }
+                                return@Switch
+                            }
+                            val activity = context as? FragmentActivity
+                            when {
+                                !vm.biometricAvailable() -> biometricError = strings.biometricUnavailable
+                                activity == null -> biometricError = strings.biometricUnavailable
+                                else -> BiometricGate.enroll(
+                                    activity = activity,
+                                    gate = gate,
+                                    title = strings.biometricPrompt,
+                                    negative = strings.cancel,
+                                    onCipher = { cipher ->
+                                        vm.storeBiometricKey(cipher) { ok ->
+                                            if (!ok) biometricError = strings.biometricFailed
+                                        }
+                                    },
+                                    onFailure = { biometricError = strings.biometricFailed },
+                                )
                             }
                         },
                     )
@@ -250,6 +255,7 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
 
     if (passcodeSheet) {
         ChangePasscodeSheet(
+            method = vm.lockMethod,
             onDismiss = { passcodeSheet = false },
             onSubmit = { passcode, recovery ->
                 vm.changePasscode(passcode, recovery) { ok -> if (ok) passcodeSheet = false }
@@ -267,11 +273,13 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
 
     if (disguiseSheet) {
         DisguiseSheet(
+            currentType = vm.disguiseType,
             enabled = vm.disguiseEnabled,
             code = vm.disguiseCode,
+            persian = vm.locale == AppLocale.FA,
             onDismiss = { disguiseSheet = false },
-            onSave = { on, value ->
-                vm.setDisguise(on, value)
+            onSave = { type, on, value ->
+                vm.setDisguise(type, on, value)
                 disguiseSheet = false
             },
         )
@@ -294,12 +302,15 @@ private fun SettingsLink(label: String, onClick: () -> Unit) {
 
 @Composable
 private fun DisguiseSheet(
+    currentType: DisguiseType,
     enabled: Boolean,
     code: String,
+    persian: Boolean,
     onDismiss: () -> Unit,
-    onSave: (Boolean, String) -> Unit,
+    onSave: (DisguiseType, Boolean, String) -> Unit,
 ) {
     val strings = LocalStrings.current
+    var type by remember { mutableStateOf(currentType) }
     var on by remember { mutableStateOf(enabled) }
     var value by remember { mutableStateOf(code) }
 
@@ -307,6 +318,20 @@ private fun DisguiseSheet(
         SheetHandle()
         Text(strings.disguise, style = MaterialTheme.typography.headlineSmall)
         NoticeBox(strings.disguiseBody)
+
+        Text(strings.disguiseTypeLabel, style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(DisguiseType.CALCULATOR, DisguiseType.CALENDAR, DisguiseType.NOTES).forEach { item ->
+                FilterChip(
+                    text = if (persian) item.labelFa else item.labelEn,
+                    selected = type == item,
+                    onClick = {
+                        type = item
+                        on = true
+                    },
+                )
+            }
+        }
 
         Row(
             modifier = Modifier
@@ -336,7 +361,7 @@ private fun DisguiseSheet(
             PrimaryButton(
                 text = strings.disguiseSave,
                 enabled = !on || value.length >= 4,
-                onClick = { onSave(on, value) },
+                onClick = { onSave(type, on, value) },
                 modifier = Modifier.weight(1f),
             )
         }

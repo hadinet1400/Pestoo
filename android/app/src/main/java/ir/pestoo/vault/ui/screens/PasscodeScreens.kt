@@ -2,15 +2,22 @@ package ir.pestoo.vault.ui.screens
 
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,10 +29,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import ir.pestoo.vault.data.LockMethod
+import ir.pestoo.vault.ui.FilterChip
 import ir.pestoo.vault.ui.LocalStrings
 import ir.pestoo.vault.ui.MonospaceCode
 import ir.pestoo.vault.ui.NoticeBox
@@ -48,6 +57,13 @@ fun SetupScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var confirming by remember { mutableStateOf(false) }
 
+    fun reset() {
+        first = ""
+        confirm = ""
+        confirming = false
+        error = null
+    }
+
     fun submit(secret: String) {
         error = null
         if (secret.length < MIN_SECRET) {
@@ -69,7 +85,7 @@ fun SetupScreen(
     }
 
     PageContainer {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(strings.createTitle, style = MaterialTheme.typography.headlineLarge)
             Text(
                 strings.createBody,
@@ -78,24 +94,20 @@ fun SetupScreen(
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ir.pestoo.vault.ui.FilterChip(
+                FilterChip(
                     text = strings.methodPin,
                     selected = method == LockMethod.PIN,
                     onClick = {
                         onChooseMethod(LockMethod.PIN)
-                        first = ""
-                        confirm = ""
-                        confirming = false
+                        reset()
                     },
                 )
-                ir.pestoo.vault.ui.FilterChip(
+                FilterChip(
                     text = strings.methodPattern,
                     selected = method == LockMethod.PATTERN,
                     onClick = {
                         onChooseMethod(LockMethod.PATTERN)
-                        first = ""
-                        confirm = ""
-                        confirming = false
+                        reset()
                     },
                 )
             }
@@ -135,12 +147,79 @@ fun SetupScreen(
                     enabled = !busy && confirm.length >= MIN_SECRET,
                     onClick = { submit(confirm) },
                 )
+                if (confirming) {
+                    TextButtonRow(
+                        text = strings.back,
+                        onClick = {
+                            confirming = false
+                            confirm = ""
+                        },
+                    )
+                }
             }
-            if (confirming && method == LockMethod.PIN) {
-                TextButtonRow(text = strings.back, onClick = {
-                    confirming = false
-                    confirm = ""
-                })
+        }
+    }
+}
+
+/**
+ * Shown once the vault has just been created. It explains in plain language
+ * what happened and then goes straight into the vault — no restart needed.
+ */
+@Composable
+fun SetupDoneScreen(
+    biometricAvailable: Boolean,
+    biometricEnabled: Boolean,
+    onEnableFingerprint: () -> Unit,
+    onEnter: () -> Unit,
+) {
+    val strings = LocalStrings.current
+
+    PageContainer {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(38.dp),
+                )
+            }
+
+            Text(
+                text = strings.setupDoneTitle,
+                style = MaterialTheme.typography.headlineLarge,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = strings.setupDoneBody,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+
+            if (biometricAvailable) {
+                if (biometricEnabled) {
+                    NoticeBox(strings.fingerprintReady)
+                } else {
+                    SecondaryButton(
+                        text = "☝  ${strings.enableFingerprintNow}",
+                        onClick = onEnableFingerprint,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(4.dp))
+            PrimaryButton(text = strings.enterVault, onClick = onEnter)
+            if (biometricAvailable && !biometricEnabled) {
+                TextButtonRow(text = strings.skipForNow, onClick = onEnter)
             }
         }
     }
@@ -233,7 +312,12 @@ fun UnlockScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("🔒", fontSize = 38.sp)
+            Icon(
+                imageVector = Icons.Filled.Lock,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(34.dp),
+            )
             Text(
                 text = if (recoveryMode) strings.recoveryTitle else strings.unlockTitle,
                 style = MaterialTheme.typography.headlineLarge,
@@ -269,7 +353,7 @@ fun UnlockScreen(
 
             if (!recoveryMode && biometricAvailable && biometricEnrolled) {
                 SecondaryButton(
-                    text = "☝  ${strings.methodFingerprint}",
+                    text = strings.methodFingerprint,
                     onClick = onBiometric,
                 )
             }
@@ -290,11 +374,15 @@ private fun RecoveryInput(onSubmit: (String) -> Unit) {
     val strings = LocalStrings.current
     var code by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        androidx.compose.material3.OutlinedTextField(
+        OutlinedTextField(
             value = code,
-            onValueChange = { code = it },
+            onValueChange = { code = it.uppercase() },
             singleLine = true,
             label = { Text(strings.recoveryLabel) },
+            textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = KeyboardType.Ascii,
+            ),
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -308,38 +396,76 @@ private fun RecoveryInput(onSubmit: (String) -> Unit) {
 
 @Composable
 fun ChangePasscodeSheet(
+    method: LockMethod,
     onDismiss: () -> Unit,
     onSubmit: (String, String) -> Unit,
 ) {
     val strings = LocalStrings.current
-    var passcode by remember { mutableStateOf("") }
+    var next by remember { mutableStateOf("") }
+    var typedPin by remember { mutableStateOf("") }
     var recovery by remember { mutableStateOf("") }
+    var usePattern by remember { mutableStateOf(method == LockMethod.PATTERN) }
+
+    val newSecret = if (usePattern) next else typedPin
 
     ir.pestoo.vault.ui.ModalSheet(onDismiss = onDismiss) {
         ir.pestoo.vault.ui.SheetHandle()
         Text(strings.changePasscode, style = MaterialTheme.typography.headlineSmall)
-        androidx.compose.material3.OutlinedTextField(
-            value = passcode,
-            onValueChange = { passcode = it },
-            singleLine = true,
-            label = { Text(strings.passcodeLabel) },
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        androidx.compose.material3.OutlinedTextField(
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FilterChip(
+                text = strings.methodPin,
+                selected = !usePattern,
+                onClick = { usePattern = false },
+            )
+            FilterChip(
+                text = strings.methodPattern,
+                selected = usePattern,
+                onClick = { usePattern = true },
+            )
+        }
+
+        if (usePattern) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                PatternLock(onComplete = { next = it })
+                if (next.isNotEmpty()) {
+                    Text(
+                        strings.confirmPattern,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        } else {
+            PinEntry(
+                value = typedPin,
+                onDigit = { if (typedPin.length < 12) typedPin += it },
+                onBackspace = { if (typedPin.isNotEmpty()) typedPin = typedPin.dropLast(1) },
+            )
+        }
+
+        OutlinedTextField(
             value = recovery,
-            onValueChange = { recovery = it },
+            onValueChange = { recovery = it.uppercase() },
             singleLine = true,
             label = { Text(strings.recoveryLabel) },
+            textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = KeyboardType.Ascii,
+            ),
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth(),
         )
+
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SecondaryButton(text = strings.cancel, onClick = onDismiss, modifier = Modifier.weight(1f))
             PrimaryButton(
                 text = strings.save,
-                onClick = { onSubmit(passcode, recovery) },
-                enabled = passcode.length >= MIN_SECRET && recovery.isNotBlank(),
+                onClick = { onSubmit(newSecret, recovery) },
+                enabled = newSecret.length >= MIN_SECRET && recovery.isNotBlank(),
                 modifier = Modifier.weight(1f),
             )
         }
@@ -370,11 +496,14 @@ fun RecoveryCodeSheet(
             )
         } else {
             Text(strings.newRecoveryBody, style = MaterialTheme.typography.bodySmall)
-            androidx.compose.material3.OutlinedTextField(
+            OutlinedTextField(
                 value = passcode,
                 onValueChange = { passcode = it },
                 singleLine = true,
                 label = { Text(strings.currentPasscodeLabel) },
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = KeyboardType.NumberPassword,
+                ),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth(),
             )

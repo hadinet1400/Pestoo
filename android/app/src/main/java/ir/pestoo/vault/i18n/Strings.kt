@@ -88,6 +88,26 @@ interface Strings {
     val favoriteRemove: String
     val openWith: String
 
+    // --- setup finish ---
+    val setupDoneTitle: String
+    val setupDoneBody: String
+    val enterVault: String
+    val enableFingerprintNow: String
+    val skipForNow: String
+    val fingerprintReady: String
+    val fingerprintSkipped: String
+
+    // --- disguise ---
+    val disguiseTypeLabel: String
+    val secretCodeWrong: String
+    val secretCodePrompt: String
+    val notesTitle: String
+    val notesHint: String
+    val calendarTitle: String
+
+    // --- about ---
+    val buildLabel: String
+
     // --- lock methods ---
     val lockMethod: String
     val methodPin: String
@@ -253,6 +273,23 @@ object Fa : Strings {
     override val favoriteAdd = "افزودن به علاقه‌مندی"
     override val favoriteRemove = "حذف از علاقه‌مندی"
     override val openWith = "باز کردن با برنامهٔ دیگر"
+    override val setupDoneTitle = "مخزن آماده شد"
+    override val setupDoneBody =
+        "رمز شما تنظیم شد و کلید رمزنگاری روی همین گوشی ساخته شد. کد بازیابی هم ذخیره شد؛ همان را جای مطمئن نگه دار. از این لحظه هر فایلی که اضافه کنی، پیش از ذخیره رمز می‌شود و هیچ‌جا جز این گوشی نمی‌رود."
+    override val enterVault = "ورود به مخزن"
+    override val enableFingerprintNow = "فعال‌کردن اثر انگشت"
+    override val skipForNow = "فعلاً نه"
+    override val fingerprintReady = "اثر انگشت فعال شد"
+    override val fingerprintSkipped = "می‌توانی بعداً از تنظیمات فعالش کنی"
+
+    override val disguiseTypeLabel = "ظاهر برنامه"
+    override val secretCodeWrong = "کد درست نیست"
+    override val secretCodePrompt = "کد مخفی"
+    override val notesTitle = "یادداشت"
+    override val notesHint = "اینجا بنویس…"
+    override val calendarTitle = "تقویم"
+
+    override val buildLabel = "ساخت"
     override val lockMethod = "روش قفل"
     override val methodPin = "پین"
     override val methodPattern = "الگو"
@@ -422,6 +459,23 @@ object En : Strings {
     override val favoriteAdd = "Add to favourites"
     override val favoriteRemove = "Remove from favourites"
     override val openWith = "Open with another app"
+    override val setupDoneTitle = "Your vault is ready"
+    override val setupDoneBody =
+        "Your passcode is set and the encryption key was created on this phone. The recovery code is saved too — keep it somewhere safe. From now on every file you add is encrypted before it is stored and never leaves this device."
+    override val enterVault = "Enter vault"
+    override val enableFingerprintNow = "Enable fingerprint"
+    override val skipForNow = "Not now"
+    override val fingerprintReady = "Fingerprint enabled"
+    override val fingerprintSkipped = "You can enable it later in settings"
+
+    override val disguiseTypeLabel = "Cover screen"
+    override val secretCodeWrong = "Wrong code"
+    override val secretCodePrompt = "Secret code"
+    override val notesTitle = "Notes"
+    override val notesHint = "Write something…"
+    override val calendarTitle = "Calendar"
+
+    override val buildLabel = "Build"
     override val lockMethod = "Lock method"
     override val methodPin = "PIN"
     override val methodPattern = "Pattern"

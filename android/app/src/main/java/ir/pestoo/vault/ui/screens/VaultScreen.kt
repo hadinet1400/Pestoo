@@ -36,6 +36,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -57,12 +59,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import ir.pestoo.vault.R
 import ir.pestoo.vault.data.FileKind
 import ir.pestoo.vault.data.Scope
 import ir.pestoo.vault.data.SortKey
@@ -87,13 +91,13 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private fun iconFor(kind: FileKind): String = when (kind) {
-    FileKind.IMAGE -> "🖼"
-    FileKind.VIDEO -> "🎬"
-    FileKind.AUDIO -> "🎵"
-    FileKind.DOCUMENT -> "📄"
-    FileKind.ARCHIVE -> "🗜"
-    FileKind.OTHER -> "📎"
+private fun iconFor(kind: FileKind): Int = when (kind) {
+    FileKind.IMAGE -> R.drawable.ic_image
+    FileKind.VIDEO -> R.drawable.ic_video
+    FileKind.AUDIO -> R.drawable.ic_audio
+    FileKind.DOCUMENT -> R.drawable.ic_document
+    FileKind.ARCHIVE -> R.drawable.ic_archive
+    FileKind.OTHER -> R.drawable.ic_file
 }
 
 private fun formatDate(millis: Long, locale: AppLocale): String {
@@ -273,13 +277,13 @@ fun VaultScreen(
                     ),
                     modifier = Modifier.weight(1f),
                 )
-                IconSquare(text = "⚙", onClick = { filterOpen = true }, active = vm.kinds.isNotEmpty())
                 IconSquare(
-                    text = when (vm.sort) {
-                        SortKey.NAME -> "A"
-                        SortKey.SIZE -> "⇅"
-                        SortKey.DATE -> "⏱"
-                    },
+                    icon = Icons.Filled.List,
+                    onClick = { filterOpen = true },
+                    active = vm.kinds.isNotEmpty(),
+                )
+                IconSquare(
+                    icon = Icons.Filled.KeyboardArrowDown,
                     onClick = { sortOpen = true },
                     active = vm.sort != SortKey.DATE,
                 )
@@ -348,10 +352,10 @@ fun VaultScreen(
 
             if (visible.isEmpty()) {
                 EmptyState(
-                    emoji = when {
-                        vm.scope == Scope.TRASH -> "🗑"
-                        vm.search.isNotBlank() -> "🔎"
-                        else -> "📂"
+                    iconRes = when {
+                        vm.scope == Scope.TRASH -> R.drawable.ic_archive
+                        vm.search.isNotBlank() -> R.drawable.ic_file
+                        else -> R.drawable.ic_folder
                     },
                     title = when {
                         vm.scope == Scope.TRASH -> strings.emptyTrash
@@ -436,7 +440,11 @@ fun VaultScreen(
 }
 
 @Composable
-private fun IconSquare(text: String, onClick: () -> Unit, active: Boolean) {
+private fun IconSquare(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit,
+    active: Boolean,
+) {
     val color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     Box(
         modifier = Modifier
@@ -449,7 +457,7 @@ private fun IconSquare(text: String, onClick: () -> Unit, active: Boolean) {
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = color, fontWeight = FontWeight.SemiBold)
+        Icon(imageVector = icon, contentDescription = null, tint = color)
     }
 }
 
@@ -543,7 +551,12 @@ private fun FolderCard(folder: VaultFolder, onClick: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text("📁", style = MaterialTheme.typography.bodyLarge)
+            Icon(
+                painter = painterResource(R.drawable.ic_folder),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(26.dp),
+            )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = folder.name,
@@ -579,7 +592,12 @@ private fun FileRow(file: VaultFile, locale: AppLocale, onClick: () -> Unit) {
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(iconFor(kind), style = MaterialTheme.typography.bodyLarge)
+                Icon(
+                    painter = painterResource(iconFor(kind)),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp),
+                )
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -605,7 +623,7 @@ private fun FileRow(file: VaultFile, locale: AppLocale, onClick: () -> Unit) {
 
 @Composable
 private fun EmptyState(
-    emoji: String,
+    @androidx.annotation.DrawableRes iconRes: Int,
     title: String,
     body: String?,
     modifier: Modifier = Modifier,
@@ -615,8 +633,13 @@ private fun EmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(emoji, style = MaterialTheme.typography.headlineLarge)
-        Spacer(Modifier.height(8.dp))
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(40.dp),
+        )
+        Spacer(Modifier.height(10.dp))
         Text(title, style = MaterialTheme.typography.titleMedium)
         if (body != null) {
             Spacer(Modifier.height(4.dp))

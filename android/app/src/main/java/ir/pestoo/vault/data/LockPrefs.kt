@@ -7,11 +7,18 @@ import android.content.Context
  *
  * Nothing here is sensitive: the lock method, whether biometric is enrolled,
  * and the disguise code. The disguise code is not the vault key — it only
- * navigates from the calculator to the lock screen — so storing it in plain
+ * navigates from the cover screen to the lock — so storing it in plain
  * preferences does not weaken the vault. It still lives in app-private
  * storage that no other app can read.
  */
 enum class LockMethod { PIN, PATTERN }
+
+enum class DisguiseType(val labelFa: String, val labelEn: String) {
+    CALCULATOR("ماشین‌حساب", "Calculator"),
+    CALENDAR("تقویم", "Calendar"),
+    NOTES("یادداشت", "Notes"),
+    OFF("بدون استتار", "None"),
+}
 
 class LockPrefs(context: Context) {
 
@@ -28,6 +35,12 @@ class LockPrefs(context: Context) {
     var biometricEnabled: Boolean
         get() = prefs.getBoolean(KEY_BIOMETRIC, false)
         set(value) = prefs.edit().putBoolean(KEY_BIOMETRIC, value).apply()
+
+    var disguiseType: DisguiseType
+        get() = runCatching {
+            DisguiseType.valueOf(prefs.getString(KEY_DISGUISE_TYPE, null) ?: "")
+        }.getOrDefault(DisguiseType.CALCULATOR)
+        set(value) = prefs.edit().putString(KEY_DISGUISE_TYPE, value.name).apply()
 
     var disguiseEnabled: Boolean
         get() = prefs.getBoolean(KEY_DISGUISE_ON, false)
@@ -46,5 +59,6 @@ class LockPrefs(context: Context) {
         const val KEY_BIOMETRIC = "lock.biometric"
         const val KEY_DISGUISE_ON = "disguise.on"
         const val KEY_DISGUISE_CODE = "disguise.code"
+        const val KEY_DISGUISE_TYPE = "disguise.type"
     }
 }
