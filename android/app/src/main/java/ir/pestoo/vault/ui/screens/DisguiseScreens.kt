@@ -1,6 +1,5 @@
 package ir.pestoo.vault.ui.screens
 
-import android.icu.util.PersianCalendar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.pestoo.vault.data.DisguiseType
+import ir.pestoo.vault.data.Jalali
 import ir.pestoo.vault.i18n.AppLocale
 import ir.pestoo.vault.ui.LocalStrings
 import java.util.Calendar
@@ -149,28 +149,39 @@ fun CalendarScreen(
     var monthOffset by remember { mutableIntStateOf(0) }
     var showSecret by remember { mutableStateOf(false) }
 
-    val base: Calendar = remember(persian) {
-        if (persian) PersianCalendar() else GregorianCalendar()
-    }
+    val today = remember { Jalali.today() }
+    val todayGregorian = remember { java.time.LocalDate.now() }
 
-    val view = remember(base, monthOffset) {
-        (base.clone() as Calendar).apply { add(Calendar.MONTH, monthOffset) }
-    }
-    val year = view.get(Calendar.YEAR)
-    val month = view.get(Calendar.MONTH)
-    val daysInMonth = view.getActualMaximum(Calendar.DAY_OF_MONTH)
-    val firstDayOfWeek = remember(view) {
-        (view.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, 1) }.get(Calendar.DAY_OF_WEEK)
-    }
-    // Persian week starts on Saturday (DAY_OF_WEEK 7); Gregorian on Sunday (1).
-    val leading = if (persian) (firstDayOfWeek + 1) % 7 else firstDayOfWeek - 1
-
-    val today = remember(base) {
-        Triple(
-            base.get(Calendar.YEAR),
-            base.get(Calendar.MONTH),
-            base.get(Calendar.DAY_OF_MONTH),
-        )
+    // Resolve the displayed month for both calendars.
+    val view = remember(persian, monthOffset, today) {
+        if (persian) {
+            val (year, month) = Jalali.shiftMonth(today.year, today.month, monthOffset)
+            MonthView(
+                year = year,
+                month = month,
+                daysInMonth = Jalali.daysInMonth(year, month),
+                leading = Jalali.monthStartWeekday(year, month),
+                isCurrentMonth = year == today.year && month == today.month,
+                todayDay = if (year == today.year && month == today.month) today.day else -1,
+            )
+        } else {
+            val calendar = GregorianCalendar().apply { add(Calendar.MONTH, monthOffset) }
+            val year = calendar.get(Calendar.YEAR)
+            val month = calendar.get(Calendar.MONTH) + 1
+            val first = (calendar.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, 1) }
+            MonthView(
+                year = year,
+                month = month,
+                daysInMonth = calendar.getActualMaximum(Calendar.DAY_OF_MONTH),
+                leading = first.get(Calendar.DAY_OF_WEEK) - 1,
+                isCurrentMonth = todayGregorian.year == year && todayGregorian.monthValue == month,
+                todayDay = if (todayGregorian.year == year && todayGregorian.monthValue == month) {
+                    todayGregorian.dayOfMonth
+                } else {
+                    -1
+                },
+            )
+        }
     }
 
     Column(
@@ -202,11 +213,11 @@ fun CalendarScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = if (persian) PERSIAN_MONTHS[month] else GREGORIAN_MONTHS[month],
+                    text = if (persian) PERSIAN_MONTHS[view.month - 1] else GREGORIAN_MONTHS[view.month - 1],
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 Text(
-                    text = if (persian) toFaDigits(year.toString()) else year.toString(),
+                    text = if (persian) toFaDigits(view.year.toString()) else view.year.toString(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -244,16 +255,15 @@ fun CalendarScreen(
                 .fillMaxWidth()
                 .widthIn(max = 420.dp),
         ) {
-            val cells = leading + daysInMonth
+            val cells = view.leading + view.daysInMonth
             val rows = (cells + 6) / 7
             for (row in 0 until rows) {
                 Row(modifier = Modifier.fillMaxWidth()) {
                     for (col in 0 until 7) {
                         val index = row * 7 + col
-                        val day = index - leading + 1
-                        val inMonth = day in 1..daysInMonth
-                        val isToday = inMonth &&
-                            year == today.first && month == today.second && day == today.third
+                        val day = index - view.leading + 1
+                        val inMonth = day in 1..view.daysInMonth
+                        val isToday = inMonth && day == view.todayDay
                         Box(
                             modifier = Modifier
                                 .weight(1f)
@@ -298,6 +308,15 @@ fun CalendarScreen(
         )
     }
 }
+
+private data class MonthView(
+    val year: Int,
+    val month: Int,
+    val daysInMonth: Int,
+    val leading: Int,
+    val isCurrentMonth: Boolean,
+    val todayDay: Int,
+)
 
 // ------------------------------------------------------------------- notes
 
