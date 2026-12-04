@@ -159,8 +159,10 @@ fun CalculatorScreen(
                 fontWeight = FontWeight.Light,
                 // Numbers are read left-to-right even inside a Persian UI;
                 // without this the digits reorder in RTL layout.
-                textDirection = androidx.compose.ui.text.style.TextDirection.Ltr,
                 textAlign = TextAlign.End,
+                style = androidx.compose.ui.text.TextStyle(
+                    textDirection = androidx.compose.ui.text.style.TextDirection.Ltr,
+                ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier

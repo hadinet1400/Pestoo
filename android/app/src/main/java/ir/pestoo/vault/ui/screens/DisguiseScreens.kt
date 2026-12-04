@@ -11,10 +11,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,7 +25,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,6 +45,8 @@ import ir.pestoo.vault.data.DisguiseType
 import ir.pestoo.vault.data.Jalali
 import ir.pestoo.vault.i18n.AppLocale
 import ir.pestoo.vault.ui.LocalStrings
+import ir.pestoo.vault.ui.PrimaryButton
+import ir.pestoo.vault.ui.SecondaryButton
 import java.util.Calendar
 import java.util.GregorianCalendar
 
@@ -530,7 +534,9 @@ fun TimerScreen(
             text = formatStopwatch(elapsed),
             fontSize = 56.sp,
             fontWeight = FontWeight.Light,
-            textDirection = androidx.compose.ui.text.style.TextDirection.Ltr,
+            style = androidx.compose.ui.text.TextStyle(
+                textDirection = androidx.compose.ui.text.style.TextDirection.Ltr,
+            ),
             modifier = Modifier
                 .secretTap { showSecret = true }
                 .padding(vertical = 12.dp),
