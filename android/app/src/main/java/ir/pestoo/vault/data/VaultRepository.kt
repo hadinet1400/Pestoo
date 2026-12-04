@@ -83,6 +83,40 @@ class VaultRepository(context: Context) {
      * user mistypes it, wrapping would silently replace the only escape hatch
      * with a code they do not have on paper.
      */
+    /** Adopts a data key decrypted by the biometric gate. */
+    fun unlockWithRawKey(key: ByteArray) {
+        dataKey = key
+        try {
+            readMeta()
+        } catch (error: Exception) {
+            Crypto.wipe(key)
+            dataKey = null
+            throw error
+        }
+    }
+
+    /** Copy of the live data key, used to enrol biometric unlock. */
+    fun dataKeySnapshot(): ByteArray? = dataKey?.copyOf()
+
+    /**
+     * Issues a new recovery code. The current passcode is required because the
+     * wrapping key is derived from it and the passcode is never stored.
+     * Returns null when the passcode is wrong.
+     */
+    fun rotateRecoveryCode(currentPasscode: String): String? {
+        val key = requireKey()
+        val envelope = readEnvelope()
+        val verified = runCatching { KeyEnvelope.unwrap(envelope, currentPasscode) }.getOrNull()
+            ?: return null
+        val matches = verified.contentEquals(key)
+        Crypto.wipe(verified)
+        if (!matches) return null
+
+        val nextCode = Crypto.generateRecoveryCode()
+        keysFile.writeText(KeyEnvelope.wrap(key, currentPasscode, nextCode).toJson())
+        return nextCode
+    }
+
     fun changePasscode(newPasscode: String, recoveryCode: String) {
         val key = requireKey()
         val supplied = KeyEnvelope.unwrapWithRecovery(readEnvelope(), recoveryCode)

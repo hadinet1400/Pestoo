@@ -2,40 +2,46 @@ package ir.pestoo.vault.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import ir.pestoo.vault.ui.screens.CreatePasscodeScreen
+import ir.pestoo.vault.crypto.BiometricGate
+import ir.pestoo.vault.ui.screens.CalculatorScreen
 import ir.pestoo.vault.ui.screens.OnboardingScreen
 import ir.pestoo.vault.ui.screens.RecoveryCodeScreen
 import ir.pestoo.vault.ui.screens.SettingsScreen
+import ir.pestoo.vault.ui.screens.SetupScreen
 import ir.pestoo.vault.ui.screens.UnlockScreen
 import ir.pestoo.vault.ui.screens.VaultScreen
+import kotlinx.coroutines.delay
 
 @Composable
 fun AppRoot(vm: VaultViewModel) {
     val locale = vm.locale
     val direction = if (locale.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+    val context = LocalContext.current
+    val gate = androidx.compose.runtime.remember { BiometricGate(context) }
 
-    // Re-lock when the app has been in the background long enough.
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -52,7 +58,7 @@ fun AppRoot(vm: VaultViewModel) {
     // A toast must not outlive the action that raised it.
     LaunchedEffect(vm.message) {
         if (vm.message != null) {
-            delay(2200)
+            delay(2400)
             vm.clearMessage()
         }
     }
@@ -73,8 +79,10 @@ fun AppRoot(vm: VaultViewModel) {
 
                     Stage.Onboarding -> OnboardingScreen(onDone = vm::finishOnboarding)
 
-                    Stage.CreatePasscode -> CreatePasscodeScreen(
+                    Stage.Setup -> SetupScreen(
+                        method = vm.lockMethod,
                         busy = vm.busy,
+                        onChooseMethod = vm::chooseLockMethod,
                         onCreate = vm::createVault,
                     )
 
@@ -83,17 +91,37 @@ fun AppRoot(vm: VaultViewModel) {
                         onDone = vm::finishRecovery,
                     )
 
-                    Stage.Locked -> UnlockScreen(
-                        busy = vm.busy,
-                        error = vm.unlockError,
-                        onUnlock = vm::unlock,
-                        onUnlockWithRecovery = vm::unlockWithRecovery,
+                    Stage.Calculator -> CalculatorScreen(
+                        secretCode = vm.disguiseCode,
+                        onReveal = vm::openLockFromDisguise,
                     )
 
-                    Stage.Settings -> SettingsScreen(
-                        vm = vm,
-                        onBack = vm::closeSettings,
+                    Stage.Locked -> UnlockScreen(
+                        method = vm.lockMethod,
+                        busy = vm.busy,
+                        error = vm.unlockError,
+                        biometricAvailable = vm.biometricAvailable(),
+                        biometricEnrolled = vm.biometricEnrolled(),
+                        onUnlock = vm::unlock,
+                        onUnlockWithRecovery = vm::unlockWithRecovery,
+                        onBiometric = {
+                            val activity = context as? FragmentActivity
+                            if (activity == null) {
+                                vm.showMessage(locale.strings.biometricFailed)
+                            } else {
+                                BiometricGate.authenticate(
+                                    activity = activity,
+                                    gate = gate,
+                                    title = locale.strings.biometricPrompt,
+                                    negative = locale.strings.cancel,
+                                    onKey = vm::adoptBiometricKey,
+                                    onFailure = { vm.showMessage(locale.strings.biometricFailed) },
+                                )
+                            }
+                        },
                     )
+
+                    Stage.Settings -> SettingsScreen(vm = vm, onBack = vm::closeSettings)
 
                     Stage.Vault -> VaultScreen(
                         vm = vm,
@@ -105,7 +133,7 @@ fun AppRoot(vm: VaultViewModel) {
                 vm.message?.let { raw ->
                     val text = vm.addedCountForMessage(locale.strings) ?: raw
                     Surface(
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
+                        shape = RoundedCornerShape(999.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)

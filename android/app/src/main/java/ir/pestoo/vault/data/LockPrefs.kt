@@ -1,0 +1,50 @@
+package ir.pestoo.vault.data
+
+import android.content.Context
+
+/**
+ * Non-secret settings.
+ *
+ * Nothing here is sensitive: the lock method, whether biometric is enrolled,
+ * and the disguise code. The disguise code is not the vault key — it only
+ * navigates from the calculator to the lock screen — so storing it in plain
+ * preferences does not weaken the vault. It still lives in app-private
+ * storage that no other app can read.
+ */
+enum class LockMethod { PIN, PATTERN }
+
+class LockPrefs(context: Context) {
+
+    private val prefs = context.getSharedPreferences("pestoo.settings", Context.MODE_PRIVATE)
+
+    var lockMethod: LockMethod
+        get() = if (prefs.getString(KEY_METHOD, null) == LockMethod.PATTERN.name) {
+            LockMethod.PATTERN
+        } else {
+            LockMethod.PIN
+        }
+        set(value) = prefs.edit().putString(KEY_METHOD, value.name).apply()
+
+    var biometricEnabled: Boolean
+        get() = prefs.getBoolean(KEY_BIOMETRIC, false)
+        set(value) = prefs.edit().putBoolean(KEY_BIOMETRIC, value).apply()
+
+    var disguiseEnabled: Boolean
+        get() = prefs.getBoolean(KEY_DISGUISE_ON, false)
+        set(value) = prefs.edit().putBoolean(KEY_DISGUISE_ON, value).apply()
+
+    var disguiseCode: String
+        get() = prefs.getString(KEY_DISGUISE_CODE, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_DISGUISE_CODE, value).apply()
+
+    fun clear() {
+        prefs.edit().clear().apply()
+    }
+
+    private companion object {
+        const val KEY_METHOD = "lock.method"
+        const val KEY_BIOMETRIC = "lock.biometric"
+        const val KEY_DISGUISE_ON = "disguise.on"
+        const val KEY_DISGUISE_CODE = "disguise.code"
+    }
+}

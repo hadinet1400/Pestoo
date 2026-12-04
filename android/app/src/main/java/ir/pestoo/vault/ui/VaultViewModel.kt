@@ -7,7 +7,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import ir.pestoo.vault.crypto.BiometricGate
 import ir.pestoo.vault.data.FileKind
+import ir.pestoo.vault.data.LockMethod
+import ir.pestoo.vault.data.LockPrefs
 import ir.pestoo.vault.data.Scope
 import ir.pestoo.vault.data.SortKey
 import ir.pestoo.vault.data.VaultFile
@@ -22,8 +25,9 @@ import java.io.File
 sealed interface Stage {
     data object Loading : Stage
     data object Onboarding : Stage
-    data object CreatePasscode : Stage
+    data object Setup : Stage
     data object ShowRecovery : Stage
+    data object Calculator : Stage
     data object Locked : Stage
     data object Vault : Stage
     data object Settings : Stage
@@ -38,6 +42,8 @@ sealed interface Stage {
 class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = VaultRepository(application)
+    private val prefs = LockPrefs(application)
+    private val biometric = BiometricGate(application)
 
     var stage by mutableStateOf<Stage>(Stage.Loading)
         private set
@@ -81,19 +87,44 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     var unlockError by mutableStateOf<String?>(null)
         private set
 
+    var lockMethod by mutableStateOf(LockMethod.PIN)
+        private set
+
+    var biometricEnabled by mutableStateOf(false)
+        private set
+
+    var disguiseEnabled by mutableStateOf(false)
+        private set
+
+    var disguiseCode by mutableStateOf("")
+        private set
+
     private var backgroundedAt: Long? = null
 
     init {
         viewModelScope.launch {
+            lockMethod = prefs.lockMethod
+            biometricEnabled = prefs.biometricEnabled && biometric.isAvailable()
+            disguiseEnabled = prefs.disguiseEnabled && prefs.disguiseCode.length >= 4
+            disguiseCode = prefs.disguiseCode
             val initialized = withContext(Dispatchers.IO) { repository.isInitialized() }
-            stage = if (initialized) Stage.Locked else Stage.Onboarding
+            stage = when {
+                !initialized -> Stage.Onboarding
+                disguiseEnabled -> Stage.Calculator
+                else -> Stage.Locked
+            }
         }
     }
 
     // ------------------------------------------------------------ lifecycle
 
+    fun chooseLockMethod(method: LockMethod) {
+        lockMethod = method
+        prefs.lockMethod = method
+    }
+
     fun finishOnboarding() {
-        stage = Stage.CreatePasscode
+        stage = Stage.Setup
     }
 
     fun createVault(passcode: String) {
@@ -149,6 +180,51 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun adoptBiometricKey(key: ByteArray) {
+        viewModelScope.launch {
+            busy = true
+            unlockError = null
+            try {
+                withContext(Dispatchers.IO) { repository.unlockWithRawKey(key) }
+                refresh()
+                stage = Stage.Vault
+            } catch (_: Exception) {
+                unlockError = "DECRYPT_FAILED"
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    /** Called after a successful biometric prompt when the user is enrolling. */
+    fun storeBiometricKey(cipher: javax.crypto.Cipher, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val key = withContext(Dispatchers.IO) { repository.dataKeySnapshot() }
+            val ok = key != null && runCatching { biometric.store(cipher, key) }.isSuccess
+            key?.let { java.util.Arrays.fill(it, 0) }
+            if (ok) {
+                biometricEnabled = true
+                prefs.biometricEnabled = true
+            }
+            onDone(ok)
+        }
+    }
+
+    fun disableBiometric() {
+        biometric.forget()
+        biometricEnabled = false
+        prefs.biometricEnabled = false
+    }
+
+    fun biometricCipher(): javax.crypto.Cipher? =
+        runCatching { biometric.encryptionCipher() }.getOrNull()
+
+    fun biometricRequest(): Pair<javax.crypto.Cipher, ByteArray>? = biometric.decryptionRequest()
+
+    fun biometricAvailable(): Boolean = biometric.isAvailable()
+
+    fun biometricEnrolled(): Boolean = biometric.isEnrolled()
+
     fun lock() {
         viewModelScope.launch {
             withContext(Dispatchers.IO) { repository.lock() }
@@ -158,7 +234,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             kinds = emptySet()
             scope = Scope.ACTIVE
             currentFolderId = null
-            stage = Stage.Locked
+            stage = if (disguiseEnabled) Stage.Calculator else Stage.Locked
         }
     }
 
@@ -169,9 +245,27 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun onReturnForeground() {
         val hiddenAt = backgroundedAt ?: return
         backgroundedAt = null
-        if (System.currentTimeMillis() - hiddenAt > AUTO_LOCK_MS && stage == Stage.Vault) {
+        if (System.currentTimeMillis() - hiddenAt > AUTO_LOCK_MS &&
+            (stage == Stage.Vault || stage == Stage.Settings)
+        ) {
             lock()
         }
+    }
+
+    // ---------------------------------------------------------------- setup
+
+    fun setDisguise(enabled: Boolean, code: String) {
+        val valid = code.length >= 4 && code.all(Char::isDigit)
+        disguiseEnabled = enabled && valid
+        disguiseCode = if (valid) code else ""
+        prefs.disguiseEnabled = disguiseEnabled
+        prefs.disguiseCode = disguiseCode
+    }
+
+    fun rotateRecoveryCode(passcode: String): String? {
+        val code = repository.rotateRecoveryCode(passcode)
+        if (code != null) recoveryCode = code
+        return code
     }
 
     // ----------------------------------------------------------------- data
@@ -186,12 +280,6 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /**
-     * Imports the picked documents.
-     *
-     * onImported receives the URIs that were copied successfully, so the caller
-     * can offer to delete exactly those originals — never the ones that failed.
-     */
     fun addFiles(uris: List<Uri>, onImported: (List<Uri>) -> Unit = {}) {
         if (uris.isEmpty()) return
         viewModelScope.launch {
@@ -240,6 +328,10 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleKind(kind: FileKind) {
         kinds = if (kind in kinds) kinds - kind else kinds + kind
+    }
+
+    fun clearKinds() {
+        kinds = emptySet()
     }
 
     fun updateScope(next: Scope) {
@@ -320,10 +412,17 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteEverything() {
         viewModelScope.launch {
-            withContext(Dispatchers.IO) { repository.deleteEverything() }
+            withContext(Dispatchers.IO) {
+                repository.deleteEverything()
+                prefs.clear()
+                biometric.forget()
+            }
             files = emptyList()
             folders = emptyList()
             currentFolderId = null
+            biometricEnabled = false
+            disguiseEnabled = false
+            disguiseCode = ""
             stage = Stage.Onboarding
         }
     }
@@ -340,7 +439,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         stage = Stage.Vault
     }
 
-    /** Decrypts a file into cache so an external viewer can open it. */
+    /** Called when the disguise code is entered in the calculator. */
+    fun openLockFromDisguise() {
+        unlockError = null
+        stage = Stage.Locked
+    }
+
     fun prepareForOpen(file: VaultFile, onReady: (File?) -> Unit) {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
@@ -363,9 +467,6 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun storageSummary(): Long = files.filter { it.deletedAt == null }.sumOf { it.size }
-
-    /** True when the platform can ask the user to delete originals for us. */
-    fun canRequestOriginalDelete(): Boolean = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R
 
     override fun onCleared() {
         super.onCleared()

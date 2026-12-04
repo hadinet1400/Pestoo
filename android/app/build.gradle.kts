@@ -3,6 +3,11 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Every CI run produces a higher versionCode, so installing a new APK updates
+// the previous one instead of being refused as a downgrade.
+val ciVersionCode: Int = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+val appVersionName = "0.2.0"
+
 android {
     namespace = "ir.pestoo.vault"
     compileSdk = 34
@@ -11,22 +16,40 @@ android {
         applicationId = "ir.pestoo.vault"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = ciVersionCode
+        versionName = appVersionName
+    }
+
+    signingConfigs {
+        create("release") {
+            val storeFileRef = rootProject.file("signing/pestoo-release.jks")
+            if (storeFileRef.exists()) {
+                storeFile = storeFileRef
+                storePassword = "pestoo-test-store"
+                keyAlias = "ir.pestoo.mayket"
+                keyPassword = "pestoo-test-key"
+            }
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // Minification is off until the release build has been exercised;
+            // R8 rules for Compose and reflection-heavy code are easy to get wrong.
+            isMinifyEnabled = false
+            isShrinkResources = false
+            val releaseSigning = signingConfigs.findByName("release")
+            if (releaseSigning?.storeFile != null) {
+                signingConfig = releaseSigning
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
         }
         debug {
-            applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
+            // Same applicationId as release so a test APK can be updated in
+            // place later; signing keys still differ, so one reinstall is needed.
         }
     }
 
@@ -55,8 +78,10 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-compose:1.9.0")
+    implementation("androidx.fragment:fragment-ktx:1.8.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.2")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.2")
+    implementation("androidx.biometric:biometric:1.1.0")
 
     implementation(platform("androidx.compose:compose-bom:2024.06.00"))
     implementation("androidx.compose.ui:ui")

@@ -32,15 +32,43 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      # The update-in-place requirement means every build must be signed with
+      # the same key. The key is generated once and committed, so later runs
+      # reuse it. It is a TEST key: replace it before publishing to Myket and
+      # keep the real one private.
+      - name: Ensure signing key
+        working-directory: ${{ github.workspace }}
+        run: |
+          if [ ! -f android/signing/pestoo-release.jks ]; then
+            mkdir -p android/signing
+            keytool -genkeypair -v \
+              -keystore android/signing/pestoo-release.jks \
+              -alias ir.pestoo.mayket \
+              -keyalg RSA -keysize 2048 -validity 10950 \
+              -storepass pestoo-test-store -keypass pestoo-test-key \
+              -dname "CN=Pestoo, OU=Android, O=Pestoo, L=Tehran, C=IR"
+            git config user.name "ci"
+            git config user.email "ci@localhost"
+            git add -f android/signing/pestoo-release.jks
+            git commit -m "chore: add test signing key [skip ci]"
+            git push
+          fi
+
       - name: Unit tests
         run: |
           set -o pipefail
           gradle testDebugUnitTest --no-daemon --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/ci-build.log"
 
-      - name: Assemble debug APK
+      - name: Assemble release APK
         run: |
           set -o pipefail
-          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee -a "$GITHUB_WORKSPACE/ci-build.log"
+          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee -a "$GITHUB_WORKSPACE/ci-build.log"
+
+      - name: Rename APK
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp app/build/outputs/apk/release/app-release.apk \
+             "$GITHUB_WORKSPACE/out/pestoo-v${GITHUB_RUN_NUMBER}.apk"
 
       # Public build logs are hard to read through the API, so the failure
       # output is pushed to a throwaway branch for inspection.
@@ -53,19 +81,19 @@ jobs:
           git config user.email "ci@localhost"
           git checkout -B ci-logs
           git add -f ci-failure.txt
-          git commit -m "ci: failure log" || true
+          git commit -m "ci: failure log [skip ci]" || true
           git push -f origin ci-logs || true
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: pestoo-debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: pestoo-release-apk
+          path: out/*.apk
           if-no-files-found: error
           retention-days: 30
 
-      # A rolling pre-release makes the APK downloadable straight from a phone
-      # browser without a GitHub login, which artifacts require.
+      # A rolling pre-release makes the APK downloadable from a phone browser
+      # without a GitHub login, which artifacts require.
       - name: Publish test APK release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
@@ -73,8 +101,9 @@ jobs:
           tag_name: test-build
           name: Pestoo test build
           body: |
-            Automatic debug build from the latest commit on main.
-            Install on Android 8.0 (API 26) or newer.
+            Signed test build from the latest commit on main.
+            Version code ${{ github.run_number }}. Android 8.0 (API 26) or newer.
+            Install over a previous Pestoo test build to update in place.
           prerelease: true
-          files: android/app/build/outputs/apk/debug/*.apk
+          files: out/*.apk
           fail_on_unmatched_files: true

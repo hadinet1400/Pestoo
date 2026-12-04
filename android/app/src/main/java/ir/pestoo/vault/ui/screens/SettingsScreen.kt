@@ -10,8 +10,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,6 +24,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.fragment.app.FragmentActivity
+import ir.pestoo.vault.crypto.BiometricGate
 import androidx.compose.ui.unit.dp
 import ir.pestoo.vault.data.formatBytes
 import ir.pestoo.vault.i18n.AppLocale
@@ -44,9 +52,18 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
     var panel by remember { mutableStateOf(Panel.MAIN) }
     var confirmDelete by remember { mutableStateOf(false) }
     var passcodeSheet by remember { mutableStateOf(false) }
+    var recoverySheet by remember { mutableStateOf(false) }
+    var disguiseSheet by remember { mutableStateOf(false) }
+    var biometricError by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val gate = remember { BiometricGate(context) }
 
     if (panel == Panel.PRIVACY) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp),
+        ) {
             TopBar(title = strings.privacyTitle, onBack = { panel = Panel.MAIN })
             Column(
                 modifier = Modifier
@@ -64,6 +81,7 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
                 NoticeBox(strings.privacyNoAds)
                 NoticeBox(strings.privacyMinimalAccess)
                 NoticeBox(strings.privacyDeleteAnytime)
+                NoticeBox(strings.keyStorageBody)
                 Spacer(Modifier.height(24.dp))
             }
         }
@@ -71,7 +89,11 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
     }
 
     if (panel == Panel.ABOUT) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp),
+        ) {
             TopBar(title = strings.aboutTitle, onBack = { panel = Panel.MAIN })
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("🔒", style = MaterialTheme.typography.headlineLarge)
@@ -83,7 +105,7 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
                 )
                 Text(strings.aboutBody, style = MaterialTheme.typography.bodyMedium)
                 SectionCard {
-                    InfoRow(strings.version, "0.1.0")
+                    InfoRow(strings.version, "0.2.0")
                 }
             }
         }
@@ -137,7 +159,61 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
             }
 
             SectionCard {
+                // Fingerprint: only meaningful once the vault is unlocked, since
+                // the OS-gated key wraps the live data key.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(strings.methodFingerprint, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = if (vm.biometricEnabled) strings.disableBiometric else strings.enableBiometric,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = vm.biometricEnabled,
+                        onCheckedChange = { enable ->
+                            biometricError = null
+                            if (!enable) {
+                                vm.disableBiometric()
+                            } else if (!vm.biometricAvailable()) {
+                                biometricError = strings.biometricUnavailable
+                            } else {
+                                // The live data key is wrapped by an OS-gated
+                                // Keystore key, so enrolling needs a prompt.
+                                val activity = context as? FragmentActivity
+                                if (activity == null) {
+                                    biometricError = strings.biometricUnavailable
+                                } else {
+                                    BiometricGate.enroll(
+                                        activity = activity,
+                                        gate = gate,
+                                        title = strings.biometricPrompt,
+                                        negative = strings.cancel,
+                                        onCipher = { cipher ->
+                                            vm.storeBiometricKey(cipher) { ok ->
+                                                if (!ok) biometricError = strings.biometricFailed
+                                            }
+                                        },
+                                        onFailure = { biometricError = strings.biometricFailed },
+                                    )
+                                }
+                            }
+                        },
+                    )
+                }
+                biometricError?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+
                 SettingsLink(strings.changePasscode) { passcodeSheet = true }
+                SettingsLink(strings.recoveryTitle) { recoverySheet = true }
+                SettingsLink(strings.disguise) { disguiseSheet = true }
                 SettingsLink(strings.privacy) { panel = Panel.PRIVACY }
                 SettingsLink(strings.about) { panel = Panel.ABOUT }
             }
@@ -180,6 +256,26 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
             },
         )
     }
+
+    if (recoverySheet) {
+        RecoveryCodeSheet(
+            current = vm.recoveryCode.ifEmpty { null },
+            onDismiss = { recoverySheet = false },
+            onRotate = { passcode -> vm.rotateRecoveryCode(passcode) },
+        )
+    }
+
+    if (disguiseSheet) {
+        DisguiseSheet(
+            enabled = vm.disguiseEnabled,
+            code = vm.disguiseCode,
+            onDismiss = { disguiseSheet = false },
+            onSave = { on, value ->
+                vm.setDisguise(on, value)
+                disguiseSheet = false
+            },
+        )
+    }
 }
 
 @Composable
@@ -193,5 +289,57 @@ private fun SettingsLink(label: String, onClick: () -> Unit) {
     ) {
         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun DisguiseSheet(
+    enabled: Boolean,
+    code: String,
+    onDismiss: () -> Unit,
+    onSave: (Boolean, String) -> Unit,
+) {
+    val strings = LocalStrings.current
+    var on by remember { mutableStateOf(enabled) }
+    var value by remember { mutableStateOf(code) }
+
+    ModalSheet(onDismiss = onDismiss) {
+        SheetHandle()
+        Text(strings.disguise, style = MaterialTheme.typography.headlineSmall)
+        NoticeBox(strings.disguiseBody)
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(strings.disguise, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Switch(checked = on, onCheckedChange = { on = it })
+        }
+
+        OutlinedTextField(
+            value = value,
+            onValueChange = { input ->
+                if (input.length <= 8 && input.all(Char::isDigit)) value = input
+            },
+            singleLine = true,
+            label = { Text(strings.disguiseCodeLabel) },
+            placeholder = { Text(strings.disguiseCodeHint) },
+            shape = RoundedCornerShape(14.dp),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SecondaryButton(text = strings.cancel, onClick = onDismiss, modifier = Modifier.weight(1f))
+            PrimaryButton(
+                text = strings.disguiseSave,
+                enabled = !on || value.length >= 4,
+                onClick = { onSave(on, value) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        TextButtonRow(text = strings.back, onClick = onDismiss)
     }
 }

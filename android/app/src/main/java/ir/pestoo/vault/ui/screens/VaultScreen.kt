@@ -1,9 +1,9 @@
 package ir.pestoo.vault.ui.screens
 
 import android.content.Intent
-import android.net.Uri
 import android.content.IntentSender
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -112,11 +112,13 @@ fun VaultScreen(
     var detail by remember { mutableStateOf<VaultFile?>(null) }
     var newFolderOpen by remember { mutableStateOf(false) }
     var sortOpen by remember { mutableStateOf(false) }
-
+    var filterOpen by remember { mutableStateOf(false) }
     var deleteOriginals by remember { mutableStateOf(false) }
 
-    // Deleting the user's own photos must always go through the system dialog;
-    // this contract never lets the app remove anything without a confirmation.
+    // Deleting the user's own photos must go through the OS dialog. The picked
+    // URIs are DocumentsProvider URIs, so they must be mapped back to MediaStore
+    // ids first — passing them straight to createDeleteRequest is what made the
+    // confirmation dialog silently never appear.
     val deleteRequest = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult(),
     ) { }
@@ -124,16 +126,25 @@ fun VaultScreen(
     fun requestOriginalDelete(uris: List<Uri>) {
         if (uris.isEmpty()) return
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            vm.showMessage(strings.manualDeleteHint)
+            vm.showMessage(strings.deleteOriginalFailed)
+            return
+        }
+        val mediaUris = uris.mapNotNull { uri ->
+            runCatching {
+                if (uri.authority?.startsWith("media") == true) uri
+                else MediaStore.getMediaUri(context, uri)
+            }.getOrNull()
+        }
+        if (mediaUris.isEmpty()) {
+            vm.showMessage(strings.deleteOriginalFailed)
             return
         }
         runCatching {
             val pending: IntentSender =
-                MediaStore.createDeleteRequest(context.contentResolver, uris).intentSender
+                MediaStore.createDeleteRequest(context.contentResolver, mediaUris).intentSender
             deleteRequest.launch(IntentSenderRequest.Builder(pending).build())
         }.onFailure {
-            // Non-MediaStore documents (e.g. a file from Drive) cannot be deleted this way.
-            vm.showMessage(strings.manualDeleteHint)
+            vm.showMessage(strings.deleteOriginalFailed)
         }
     }
 
@@ -149,19 +160,21 @@ fun VaultScreen(
         folderPath(vm.folders, vm.currentFolderId)
     }
     val children = remember(vm.folders, vm.currentFolderId, vm.scope, vm.search) {
-        if (vm.scope == Scope.ACTIVE && vm.search.isBlank()) {
+        if (vm.scope == Scope.ACTIVE && vm.search.isBlank() && !vm.favoritesOnly) {
             folderChildren(vm.folders, vm.currentFolderId)
         } else {
             emptyList()
         }
     }
-    val visible = remember(vm.files, vm.search, vm.currentFolderId, vm.kinds, vm.scope, vm.sort, vm.favoritesOnly) {
+    val visible = remember(
+        vm.files, vm.search, vm.currentFolderId, vm.kinds, vm.scope, vm.sort, vm.favoritesOnly,
+    ) {
         queryFiles(
             vm.files,
             VaultQuery(
                 search = vm.search,
                 folderId = vm.currentFolderId,
-                restrictToFolder = vm.search.isBlank(),
+                restrictToFolder = vm.search.isBlank() && !vm.favoritesOnly,
                 kinds = vm.kinds,
                 favoritesOnly = vm.favoritesOnly,
                 scope = vm.scope,
@@ -177,10 +190,11 @@ fun VaultScreen(
                 .widthIn(max = 760.dp)
                 .padding(horizontal = 16.dp),
         ) {
+            // ---- header ----
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
+                    .height(52.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (vm.currentFolderId != null && vm.scope == Scope.ACTIVE) {
@@ -194,17 +208,24 @@ fun VaultScreen(
                         )
                     }
                 }
-                Text(
-                    text = when {
-                        vm.scope == Scope.TRASH -> strings.trash
-                        breadcrumb.isNotEmpty() -> breadcrumb.last().name
-                        else -> strings.home
-                    },
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = when {
+                            vm.scope == Scope.TRASH -> strings.trash
+                            vm.favoritesOnly -> strings.favorites
+                            breadcrumb.isNotEmpty() -> breadcrumb.last().name
+                            else -> strings.home
+                        },
+                        style = MaterialTheme.typography.headlineSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = strings.itemsCount(visible.size),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 IconButton(onClick = onSettings) {
                     Icon(
                         Icons.Filled.Settings,
@@ -221,40 +242,71 @@ fun VaultScreen(
                 }
             }
 
-            OutlinedTextField(
-                value = vm.search,
-                onValueChange = vm::updateSearch,
-                singleLine = true,
-                placeholder = { Text(strings.searchPlaceholder, style = MaterialTheme.typography.bodyMedium) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (vm.search.isNotEmpty()) {
-                        IconButton(onClick = { vm.updateSearch("") }) {
-                            Icon(Icons.Filled.Close, contentDescription = null)
-                        }
-                    }
-                },
-                shape = RoundedCornerShape(14.dp),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                ),
+            Spacer(Modifier.height(4.dp))
+
+            // ---- search + two compact actions ----
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-            )
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedTextField(
+                    value = vm.search,
+                    onValueChange = vm::updateSearch,
+                    singleLine = true,
+                    placeholder = { Text(strings.searchPlaceholder, style = MaterialTheme.typography.bodySmall) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (vm.search.isNotEmpty()) {
+                            IconButton(onClick = { vm.updateSearch("") }) {
+                                Icon(Icons.Filled.Close, contentDescription = null)
+                            }
+                        }
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    ),
+                    modifier = Modifier.weight(1f),
+                )
+                IconSquare(text = "⚙", onClick = { filterOpen = true }, active = vm.kinds.isNotEmpty())
+                IconSquare(
+                    text = when (vm.sort) {
+                        SortKey.NAME -> "A"
+                        SortKey.SIZE -> "⇅"
+                        SortKey.DATE -> "⏱"
+                    },
+                    onClick = { sortOpen = true },
+                    active = vm.sort != SortKey.DATE,
+                )
+            }
 
             Spacer(Modifier.height(10.dp))
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(end = 4.dp),
-            ) {
+
+            // ---- scope chips only: short and stable ----
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
                     FilterChip(
                         text = strings.allFiles,
-                        selected = vm.scope == Scope.ACTIVE,
-                        onClick = { vm.updateScope(Scope.ACTIVE) },
+                        selected = vm.scope == Scope.ACTIVE && !vm.favoritesOnly,
+                        onClick = {
+                            vm.updateScope(Scope.ACTIVE)
+                            if (vm.favoritesOnly) vm.toggleFavorites()
+                        },
+                    )
+                }
+                item {
+                    FilterChip(
+                        text = strings.favorites,
+                        selected = vm.favoritesOnly,
+                        onClick = {
+                            vm.updateScope(Scope.ACTIVE)
+                            vm.toggleFavorites()
+                        },
                     )
                 }
                 item {
@@ -262,21 +314,6 @@ fun VaultScreen(
                         text = strings.trash,
                         selected = vm.scope == Scope.TRASH,
                         onClick = { vm.updateScope(Scope.TRASH) },
-                    )
-                }
-                val filters = listOf(
-                    FileKind.IMAGE to strings.filterImages,
-                    FileKind.VIDEO to strings.filterVideos,
-                    FileKind.AUDIO to strings.filterAudio,
-                    FileKind.DOCUMENT to strings.filterDocs,
-                    FileKind.ARCHIVE to strings.filterArchives,
-                )
-                items(filters.size) { index ->
-                    val (kind, label) = filters[index]
-                    FilterChip(
-                        text = label,
-                        selected = kind in vm.kinds,
-                        onClick = { vm.toggleKind(kind) },
                     )
                 }
                 item {
@@ -288,20 +325,9 @@ fun VaultScreen(
                 }
                 item {
                     FilterChip(
-                        text = if (deleteOriginals) strings.deleteOriginalsOn else strings.deleteOriginalsOff,
+                        text = if (deleteOriginals) "✓ ${strings.moveMode}" else strings.moveMode,
                         selected = deleteOriginals,
                         onClick = { deleteOriginals = !deleteOriginals },
-                    )
-                }
-                item {
-                    FilterChip(
-                        text = "${strings.sortBy}: ${when (vm.sort) {
-                            SortKey.NAME -> strings.sortName
-                            SortKey.SIZE -> strings.sortSize
-                            SortKey.DATE -> strings.sortDate
-                        }}",
-                        selected = vm.sort != SortKey.DATE,
-                        onClick = { sortOpen = true },
                     )
                 }
             }
@@ -342,11 +368,7 @@ fun VaultScreen(
                     contentPadding = PaddingValues(bottom = 96.dp, top = 2.dp),
                 ) {
                     items(visible, key = { it.id }) { file ->
-                        FileRow(
-                            file = file,
-                            locale = vm.locale,
-                            onClick = { detail = file },
-                        )
+                        FileRow(file = file, locale = vm.locale, onClick = { detail = file })
                     }
                 }
             }
@@ -373,11 +395,7 @@ fun VaultScreen(
         if (newFolderOpen) {
             NewFolderSheet(
                 onDismiss = { newFolderOpen = false },
-                onCreate = { name ->
-                    vm.createFolder(name) { ok ->
-                        if (ok) newFolderOpen = false
-                    }
-                },
+                onCreate = { name -> vm.createFolder(name) { ok -> if (ok) newFolderOpen = false } },
             )
         }
 
@@ -402,13 +420,107 @@ fun VaultScreen(
             }
         }
 
-        detail?.let { file ->
-            FileDetailSheet(
+        if (filterOpen) {
+            FilterSheet(
                 vm = vm,
-                file = file,
-                folders = vm.folders,
-                onDismiss = { detail = null },
+                deleteOriginals = deleteOriginals,
+                onToggleMove = { deleteOriginals = !deleteOriginals },
+                onDismiss = { filterOpen = false },
             )
+        }
+
+        detail?.let { file ->
+            FileDetailSheet(vm = vm, file = file, folders = vm.folders, onDismiss = { detail = null })
+        }
+    }
+}
+
+@Composable
+private fun IconSquare(text: String, onClick: () -> Unit, active: Boolean) {
+    val color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                else MaterialTheme.colorScheme.surfaceVariant,
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, color = color, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun FilterSheet(
+    vm: VaultViewModel,
+    deleteOriginals: Boolean,
+    onToggleMove: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val strings = LocalStrings.current
+    val options = listOf(
+        FileKind.IMAGE to strings.filterImages,
+        FileKind.VIDEO to strings.filterVideos,
+        FileKind.AUDIO to strings.filterAudio,
+        FileKind.DOCUMENT to strings.filterDocs,
+        FileKind.ARCHIVE to strings.filterArchives,
+    )
+    ModalSheet(onDismiss = onDismiss) {
+        SheetHandle()
+        Text(strings.filters, style = MaterialTheme.typography.headlineSmall)
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { (kind, label) ->
+                        Box(Modifier.weight(1f)) {
+                            FilterChip(
+                                text = label,
+                                selected = kind in vm.kinds,
+                                onClick = { vm.toggleKind(kind) },
+                            )
+                        }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggleMove)
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(strings.moveMode, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    strings.moveModeHint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                if (deleteOriginals) "✓" else "—",
+                color = if (deleteOriginals) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SecondaryButton(
+                text = strings.clearFilters,
+                onClick = {
+                    vm.clearKinds()
+                    if (vm.favoritesOnly) vm.toggleFavorites()
+                },
+                modifier = Modifier.weight(1f),
+            )
+            PrimaryButton(text = strings.save, onClick = onDismiss, modifier = Modifier.weight(1f))
         }
     }
 }
@@ -626,22 +738,14 @@ private fun FileDetailSheet(
                     }
                 },
             )
-
             SecondaryButton(
                 text = if (file.favorite) strings.favoriteRemove else strings.favoriteAdd,
                 onClick = { vm.toggleFavorite(file.id); onDismiss() },
             )
-
-            SecondaryButton(
-                text = strings.moveTo,
-                onClick = { moveOpen = true },
-            )
+            SecondaryButton(text = strings.moveTo, onClick = { moveOpen = true })
 
             if (file.deletedAt != null) {
-                SecondaryButton(
-                    text = strings.restore,
-                    onClick = { vm.restoreFile(file.id); onDismiss() },
-                )
+                SecondaryButton(text = strings.restore, onClick = { vm.restoreFile(file.id); onDismiss() })
                 PrimaryButton(
                     text = strings.delete,
                     danger = true,

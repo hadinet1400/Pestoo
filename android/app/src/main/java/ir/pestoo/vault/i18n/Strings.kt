@@ -88,6 +88,49 @@ interface Strings {
     val favoriteRemove: String
     val openWith: String
 
+    // --- lock methods ---
+    val lockMethod: String
+    val methodPin: String
+    val methodPattern: String
+    val methodFingerprint: String
+    val patternHint: String
+    val patternTooShort: String
+    val confirmPattern: String
+    val biometricPrompt: String
+    val biometricFailed: String
+    val enableBiometric: String
+    val disableBiometric: String
+    val biometricUnavailable: String
+    val biometricNeedsPasscode: String
+
+    // --- recovery ---
+    val recoveryWhereTitle: String
+    val recoveryWhereBody: String
+    val share: String
+    val newRecoveryCode: String
+    val newRecoveryBody: String
+    val currentPasscodeLabel: String
+    val wrongPasscodeShort: String
+    val keyStorageTitle: String
+    val keyStorageBody: String
+
+    // --- disguise ---
+    val disguise: String
+    val disguiseBody: String
+    val disguiseCodeLabel: String
+    val disguiseCodeHint: String
+    val disguiseSave: String
+    val disguiseDisabled: String
+
+    // --- ui ---
+    val filters: String
+    val favorites: String
+    val clearFilters: String
+    val moveMode: String
+    val moveModeHint: String
+    val deleteOriginalFailed: String
+    val storageLocation: String
+
     val settings: String
     val language: String
     val languageFa: String
@@ -210,6 +253,47 @@ object Fa : Strings {
     override val favoriteAdd = "افزودن به علاقه‌مندی"
     override val favoriteRemove = "حذف از علاقه‌مندی"
     override val openWith = "باز کردن با برنامهٔ دیگر"
+    override val lockMethod = "روش قفل"
+    override val methodPin = "پین"
+    override val methodPattern = "الگو"
+    override val methodFingerprint = "اثر انگشت"
+    override val patternHint = "حداقل ۶ نقطه را به هم وصل کن"
+    override val patternTooShort = "الگو باید حداقل ۶ نقطه باشد."
+    override val confirmPattern = "الگو را تکرار کن"
+    override val biometricPrompt = "برای باز کردن، اثر انگشت بگذار"
+    override val biometricFailed = "تشخیص اثر انگشت انجام نشد."
+    override val enableBiometric = "فعال‌کردن اثر انگشت"
+    override val disableBiometric = "خاموش‌کردن اثر انگشت"
+    override val biometricUnavailable = "این گوشی اثر انگشت فعال ندارد."
+    override val biometricNeedsPasscode = "برای فعال‌کردن اثر انگشت اول با رمز وارد شو."
+
+    override val recoveryWhereTitle = "کد بازیابی کجاست؟"
+    override val recoveryWhereBody =
+        "پستو کد بازیابی را ذخیره نمی‌کند؛ فقط نسخهٔ رمزشدهٔ کلید در حافظهٔ خصوصی برنامه است. پس تنها نسخهٔ قابل‌استفاده از این کد، همان چیزی است که خودت نگه می‌داری."
+    override val share = "ذخیره یا ارسال"
+    override val newRecoveryCode = "ساخت کد بازیابی جدید"
+    override val newRecoveryBody = "کد جدید جای کد قبلی را می‌گیرد. برای تأیید، رمز فعلی را وارد کن."
+    override val currentPasscodeLabel = "رمز فعلی"
+    override val wrongPasscodeShort = "رمز درست نیست."
+    override val keyStorageTitle = "کلید کجا ذخیره می‌شود؟"
+    override val keyStorageBody =
+        "کلید رمزشده در حافظهٔ خصوصی برنامه ذخیره می‌شود (پوشهٔ vault در فضای مخصوص پستو) و هیچ برنامهٔ دیگری به آن دسترسی ندارد. خود رمز هرگز ذخیره نمی‌شود."
+
+    override val disguise = "استتار"
+    override val disguiseBody =
+        "با فعال‌کردن استتار، برنامه با ظاهر یک ماشین‌حساب باز می‌شود. برای رسیدن به قفل، کد مخفی را بزن و = را فشار بده."
+    override val disguiseCodeLabel = "کد مخفی ماشین‌حساب"
+    override val disguiseCodeHint = "۶ رقم"
+    override val disguiseSave = "ذخیرهٔ استتار"
+    override val disguiseDisabled = "استتار خاموش شد"
+
+    override val filters = "فیلتر"
+    override val favorites = "علاقه‌مندی"
+    override val clearFilters = "حذف فیلترها"
+    override val moveMode = "جابه‌جایی"
+    override val moveModeHint = "اصل فایل پس از ذخیره حذف شود"
+    override val deleteOriginalFailed = "اندروید اجازهٔ حذف این فایل را نداد؛ خودت از گالری پاکش کن."
+    override val storageLocation = "محل ذخیره"
 
     override val settings = "تنظیمات"
     override val language = "زبان"
@@ -338,6 +422,47 @@ object En : Strings {
     override val favoriteAdd = "Add to favourites"
     override val favoriteRemove = "Remove from favourites"
     override val openWith = "Open with another app"
+    override val lockMethod = "Lock method"
+    override val methodPin = "PIN"
+    override val methodPattern = "Pattern"
+    override val methodFingerprint = "Fingerprint"
+    override val patternHint = "Connect at least 6 dots"
+    override val patternTooShort = "Pattern must use at least 6 dots."
+    override val confirmPattern = "Repeat pattern"
+    override val biometricPrompt = "Touch the sensor to unlock"
+    override val biometricFailed = "Fingerprint was not recognised."
+    override val enableBiometric = "Enable fingerprint"
+    override val disableBiometric = "Disable fingerprint"
+    override val biometricUnavailable = "This device has no enrolled fingerprint."
+    override val biometricNeedsPasscode = "Unlock with your passcode first to enable fingerprint."
+
+    override val recoveryWhereTitle = "Where is the recovery code?"
+    override val recoveryWhereBody =
+        "Pestoo does not store the recovery code. Only an encrypted copy of the key sits in the app's private storage, so the only usable copy of the code is the one you keep yourself."
+    override val share = "Save or share"
+    override val newRecoveryCode = "Create a new recovery code"
+    override val newRecoveryBody = "The new code replaces the old one. Enter your current passcode to confirm."
+    override val currentPasscodeLabel = "Current passcode"
+    override val wrongPasscodeShort = "Wrong passcode."
+    override val keyStorageTitle = "Where is the key stored?"
+    override val keyStorageBody =
+        "The wrapped key is stored in the app's private storage (the vault folder inside Pestoo's own data) and no other app can reach it. The passcode itself is never stored."
+
+    override val disguise = "Disguise"
+    override val disguiseBody =
+        "With disguise on, the app opens as a calculator. Enter your secret code and press = to reach the lock."
+    override val disguiseCodeLabel = "Calculator secret code"
+    override val disguiseCodeHint = "6 digits"
+    override val disguiseSave = "Save disguise"
+    override val disguiseDisabled = "Disguise turned off"
+
+    override val filters = "Filter"
+    override val favorites = "Favourites"
+    override val clearFilters = "Clear filters"
+    override val moveMode = "Move files"
+    override val moveModeHint = "Delete the original after saving"
+    override val deleteOriginalFailed = "Android refused to delete this file; remove it from your gallery yourself."
+    override val storageLocation = "Stored in"
 
     override val settings = "Settings"
     override val language = "Language"
