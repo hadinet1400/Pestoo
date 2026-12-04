@@ -1,4 +1,4 @@
-import { concatBytes, fromBase64, randomBytes, toBase64, utf8 } from './bytes.ts';
+import { bufferSource, concatBytes, fromBase64, randomBytes, toBase64, utf8 } from './bytes.ts';
 
 /**
  * AES-256-GCM envelope.
@@ -12,7 +12,7 @@ const VERSION = 1;
 const IV_BYTES = 12;
 
 async function importAesKey(raw: Uint8Array, usage: KeyUsage[]): Promise<CryptoKey> {
-  return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, usage);
+  return crypto.subtle.importKey('raw', bufferSource(raw), { name: 'AES-GCM' }, false, usage);
 }
 
 export async function encryptBytes(
@@ -24,9 +24,9 @@ export async function encryptBytes(
   const cryptoKey = await importAesKey(key, ['encrypt']);
   const ciphertext = new Uint8Array(
     await crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv, additionalData: utf8(aad), tagLength: 128 },
+      { name: 'AES-GCM', iv: bufferSource(iv), additionalData: bufferSource(utf8(aad)), tagLength: 128 },
       cryptoKey,
-      plaintext,
+      bufferSource(plaintext),
     ),
   );
   return concatBytes(new Uint8Array([VERSION]), iv, ciphertext);
@@ -49,9 +49,9 @@ export async function decryptBytes(
   const cryptoKey = await importAesKey(key, ['decrypt']);
   try {
     const plaintext = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv, additionalData: utf8(aad), tagLength: 128 },
+      { name: 'AES-GCM', iv: bufferSource(iv), additionalData: bufferSource(utf8(aad)), tagLength: 128 },
       cryptoKey,
-      ciphertext,
+      bufferSource(ciphertext),
     );
     return new Uint8Array(plaintext);
   } catch {

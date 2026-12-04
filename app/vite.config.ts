@@ -8,8 +8,4 @@ export default defineConfig({
     outDir: 'dist',
     target: 'es2022',
   },
-  test: {
-    environment: 'node',
-    include: ['src/**/*.test.ts'],
-  },
 });

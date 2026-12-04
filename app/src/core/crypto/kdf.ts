@@ -1,4 +1,4 @@
-import { utf8, randomBytes } from './bytes.ts';
+import { bufferSource, utf8, randomBytes } from './bytes.ts';
 
 /**
  * Passcode stretching.
@@ -40,7 +40,7 @@ export async function deriveKey(passcode: string, params: KdfParams): Promise<Ui
   }
   const baseKey = await crypto.subtle.importKey(
     'raw',
-    utf8(passcode),
+    bufferSource(utf8(passcode)),
     'PBKDF2',
     false,
     ['deriveBits'],
@@ -48,7 +48,7 @@ export async function deriveKey(passcode: string, params: KdfParams): Promise<Ui
   const bits = await crypto.subtle.deriveBits(
     {
       name: 'PBKDF2',
-      salt: params.salt,
+      salt: bufferSource(params.salt),
       iterations: params.iterations,
       hash: 'SHA-512',
     },

@@ -58,6 +58,15 @@ export function concatBytes(...parts: Uint8Array[]): Uint8Array {
   return out;
 }
 
+/**
+ * TypeScript 5.7 widens Uint8Array to a possibly SharedArrayBuffer-backed view,
+ * which WebCrypto rejects at the type level. Every buffer we create here is
+ * backed by a plain ArrayBuffer, so the cast is accurate rather than a workaround.
+ */
+export function bufferSource(bytes: Uint8Array): BufferSource {
+  return bytes as unknown as BufferSource;
+}
+
 /** Wipes a key buffer after use. Best-effort: JS engines may still copy. */
 export function wipe(bytes: Uint8Array | null | undefined): void {
   if (!bytes) return;

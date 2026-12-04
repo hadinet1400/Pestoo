@@ -33,7 +33,8 @@ describe('AES-256-GCM envelope', () => {
   it('rejects tampered ciphertext', async () => {
     const envelope = await encryptBytes(utf8('secret'), KEY, 'aad');
     const tampered = new Uint8Array(envelope);
-    tampered[tampered.length - 1] ^= 0xff;
+    const last = tampered.length - 1;
+    tampered[last] = (tampered[last] ?? 0) ^ 0xff;
     await expect(decryptBytes(tampered, KEY, 'aad')).rejects.toThrow('DECRYPT_FAILED');
   });
 

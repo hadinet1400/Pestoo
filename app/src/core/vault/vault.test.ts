@@ -55,7 +55,7 @@ describe('folder tree', () => {
   });
 
   it('collects descendants for cascading deletes', () => {
-    expect(collectDescendants(folders, 'root-a').sort()).toEqual(['a1', 'a2', 'root-a']);
+    expect([...collectDescendants(folders, 'root-a')].sort()).toEqual(['a1', 'a2', 'root-a']);
   });
 
   it('builds the breadcrumb path', () => {
