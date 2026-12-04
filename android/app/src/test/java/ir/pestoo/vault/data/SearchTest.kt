@@ -133,6 +133,8 @@ class SearchTest {
     fun `format bytes is localized`() {
         assertEquals("1.5 KB", formatBytes(1536, persian = false))
         assertEquals("0 B", formatBytes(0, persian = false))
-        assertTrue(formatBytes(1536, persian = true).contains("KB"))
+        // Persian output uses Persian digits and a Persian unit so the label
+        // never reorders inside a right-to-left sentence.
+        assertEquals("۱٫۵ کیلوبایت", formatBytes(1536, persian = true))
     }
 }
