@@ -186,27 +186,34 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun addFiles(uris: List<Uri>) {
+    /**
+     * Imports the picked documents.
+     *
+     * onImported receives the URIs that were copied successfully, so the caller
+     * can offer to delete exactly those originals — never the ones that failed.
+     */
+    fun addFiles(uris: List<Uri>, onImported: (List<Uri>) -> Unit = {}) {
         if (uris.isEmpty()) return
         viewModelScope.launch {
             busy = true
-            var added = 0
+            val imported = mutableListOf<Uri>()
             try {
                 val folderId = currentFolderId
                 withContext(Dispatchers.IO) {
                     for (uri in uris) {
                         try {
                             repository.addFile(uri, folderId, null, null)
-                            added += 1
+                            imported += uri
                         } catch (_: Exception) {
                             // One unreadable file must not abort the whole batch.
                         }
                     }
                 }
-                message = if (added > 0) added.toString() else null
+                message = if (imported.isNotEmpty()) imported.size.toString() else null
                 refresh()
             } finally {
                 busy = false
+                onImported(imported)
             }
         }
     }
@@ -216,6 +223,10 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearMessage() {
         message = null
+    }
+
+    fun showMessage(text: String) {
+        message = text
     }
 
     fun openFolder(id: String?) {
@@ -352,6 +363,9 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun storageSummary(): Long = files.filter { it.deletedAt == null }.sumOf { it.size }
+
+    /** True when the platform can ask the user to delete originals for us. */
+    fun canRequestOriginalDelete(): Boolean = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R
 
     override fun onCleared() {
         super.onCleared()

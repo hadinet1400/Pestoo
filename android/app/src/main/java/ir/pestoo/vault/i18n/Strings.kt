@@ -61,6 +61,10 @@ interface Strings {
     val emptyTrash: String
 
     val addFiles: String
+    val deleteOriginals: String
+    val deleteOriginalsOn: String
+    val deleteOriginalsOff: String
+    val manualDeleteHint: String
     val sortBy: String
     val sortName: String
     val sortSize: String
@@ -180,6 +184,10 @@ object Fa : Strings {
     override val emptyTrash = "سطل زباله خالی است"
 
     override val addFiles = "افزودن فایل"
+    override val deleteOriginals = "حذف اصل فایل"
+    override val deleteOriginalsOn = "جابه‌جایی: روشن"
+    override val deleteOriginalsOff = "جابه‌جایی: خاموش"
+    override val manualDeleteHint = "فایل داخل مخزن ذخیره شد. برای پاک‌کردن اصل آن، خودت از گالری حذفش کن."
     override val sortBy = "مرتب‌سازی"
     override val sortName = "نام"
     override val sortSize = "حجم"
@@ -304,6 +312,10 @@ object En : Strings {
     override val emptyTrash = "Trash is empty"
 
     override val addFiles = "Add files"
+    override val deleteOriginals = "Remove originals"
+    override val deleteOriginalsOn = "Move: on"
+    override val deleteOriginalsOff = "Move: off"
+    override val manualDeleteHint = "Saved to the vault. Delete the original from your gallery yourself."
     override val sortBy = "Sort"
     override val sortName = "Name"
     override val sortSize = "Size"

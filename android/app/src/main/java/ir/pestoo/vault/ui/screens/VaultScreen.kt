@@ -1,8 +1,13 @@
 package ir.pestoo.vault.ui.screens
 
 import android.content.Intent
+import android.net.Uri
+import android.content.IntentSender
 import android.graphics.BitmapFactory
+import android.os.Build
+import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -108,9 +113,37 @@ fun VaultScreen(
     var newFolderOpen by remember { mutableStateOf(false) }
     var sortOpen by remember { mutableStateOf(false) }
 
+    var deleteOriginals by remember { mutableStateOf(false) }
+
+    // Deleting the user's own photos must always go through the system dialog;
+    // this contract never lets the app remove anything without a confirmation.
+    val deleteRequest = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult(),
+    ) { }
+
+    fun requestOriginalDelete(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            vm.showMessage(strings.manualDeleteHint)
+            return
+        }
+        runCatching {
+            val pending: IntentSender =
+                MediaStore.createDeleteRequest(context.contentResolver, uris).intentSender
+            deleteRequest.launch(IntentSenderRequest.Builder(pending).build())
+        }.onFailure {
+            // Non-MediaStore documents (e.g. a file from Drive) cannot be deleted this way.
+            vm.showMessage(strings.manualDeleteHint)
+        }
+    }
+
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments(),
-    ) { uris -> vm.addFiles(uris) }
+    ) { uris ->
+        vm.addFiles(uris) { imported ->
+            if (deleteOriginals) requestOriginalDelete(imported)
+        }
+    }
 
     val breadcrumb = remember(vm.folders, vm.currentFolderId) {
         folderPath(vm.folders, vm.currentFolderId)
@@ -251,6 +284,13 @@ fun VaultScreen(
                         text = "+ ${strings.newFolder}",
                         selected = false,
                         onClick = { newFolderOpen = true },
+                    )
+                }
+                item {
+                    FilterChip(
+                        text = if (deleteOriginals) strings.deleteOriginalsOn else strings.deleteOriginalsOff,
+                        selected = deleteOriginals,
+                        onClick = { deleteOriginals = !deleteOriginals },
                     )
                 }
                 item {
