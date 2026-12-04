@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import ir.pestoo.vault.R
 import ir.pestoo.vault.data.FileKind
+import ir.pestoo.vault.data.Jalali
 import ir.pestoo.vault.data.Scope
 import ir.pestoo.vault.data.SortKey
 import ir.pestoo.vault.data.VaultFile
@@ -88,6 +89,7 @@ import ir.pestoo.vault.ui.SheetHandle
 import ir.pestoo.vault.ui.TextButtonRow
 import ir.pestoo.vault.ui.VaultViewModel
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -100,9 +102,29 @@ private fun iconFor(kind: FileKind): Int = when (kind) {
     FileKind.OTHER -> R.drawable.ic_file
 }
 
+private val FA_MONTHS = listOf(
+    "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+    "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند",
+)
+
+/** Persian users see a Solar Hijri date; everyone else gets a Gregorian one. */
 private fun formatDate(millis: Long, locale: AppLocale): String {
-    val javaLocale = if (locale == AppLocale.FA) Locale("fa", "IR") else Locale.US
-    return SimpleDateFormat("d MMM yyyy", javaLocale).format(Date(millis))
+    if (locale != AppLocale.FA) {
+        return SimpleDateFormat("d MMM yyyy", Locale.US).format(Date(millis))
+    }
+    val calendar = Calendar.getInstance().apply { timeInMillis = millis }
+    val jalali = Jalali.fromGregorian(
+        calendar.get(Calendar.YEAR),
+        calendar.get(Calendar.MONTH) + 1,
+        calendar.get(Calendar.DAY_OF_MONTH),
+    )
+    return "${toFa(jalali.day)} ${FA_MONTHS[jalali.month - 1]} ${toFa(jalali.year)}"
+}
+
+private fun toFa(value: Int): String = buildString {
+    for (character in value.toString()) {
+        append(if (character in '0'..'9') '۰' + (character - '0') else character)
+    }
 }
 
 @Composable
@@ -609,7 +631,9 @@ private fun FileRow(file: VaultFile, locale: AppLocale, onClick: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "${formatBytes(file.size, locale == AppLocale.FA)} · ${formatDate(file.modifiedAt, locale)}",
+                    // Isolated so a Persian date and a size never reorder.
+                    text = "\u2066${formatBytes(file.size, locale == AppLocale.FA)}\u2069  ·  " +
+                        "\u2066${formatDate(file.modifiedAt, locale)}\u2069",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

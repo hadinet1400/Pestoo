@@ -108,6 +108,30 @@ interface Strings {
     // --- about ---
     val buildLabel: String
 
+    // --- back & navigation ---
+    val backAgainToExit: String
+
+    // --- disguise guidance ---
+    val disguiseActivatedTitle: String
+    val disguiseHowCalculator: String
+    val disguiseHowCalendar: String
+    val disguiseHowNotes: String
+    val disguiseHowFlashlight: String
+    val disguiseHowTimer: String
+    val iconChangedNote: String
+    val gotIt: String
+
+    // --- extra disguises ---
+    val flashlight: String
+    val timer: String
+    val torchOn: String
+    val torchOff: String
+    val torchUnavailable: String
+    val timerStart: String
+    val timerStop: String
+    val timerReset: String
+    val recoveryVerifyHint: String
+
     // --- lock methods ---
     val lockMethod: String
     val methodPin: String
@@ -290,6 +314,24 @@ object Fa : Strings {
     override val calendarTitle = "تقویم"
 
     override val buildLabel = "ساخت"
+    override val backAgainToExit = "برای خروج، یک بار دیگر دکمهٔ برگشت را بزن"
+    override val disguiseActivatedTitle = "استتار فعال شد"
+    override val disguiseHowCalculator = "برای رسیدن به قفل: کد مخفی را بزن و بعد دکمهٔ = را فشار بده."
+    override val disguiseHowCalendar = "برای رسیدن به قفل: سه ضربهٔ پشت سر هم روی نام ماه بزن، بعد کد مخفی را وارد کن."
+    override val disguiseHowNotes = "برای رسیدن به قفل: سه ضربهٔ پشت سر هم روی عنوان «یادداشت» بزن، بعد کد مخفی را وارد کن."
+    override val disguiseHowFlashlight = "برای رسیدن به قفل: سه ضربهٔ پشت سر هم روی عنوان بزن، بعد کد مخفی را وارد کن."
+    override val disguiseHowTimer = "برای رسیدن به قفل: سه ضربهٔ پشت سر هم روی عدد زمان‌سنج بزن، بعد کد مخفی را وارد کن."
+    override val iconChangedNote = "آیکون و نام برنامه در صفحهٔ گوشی هم عوض شد."
+    override val gotIt = "متوجه شدم"
+    override val flashlight = "چراغ‌قوه"
+    override val timer = "تایمر"
+    override val torchOn = "روشن"
+    override val torchOff = "خاموش"
+    override val torchUnavailable = "این گوشی چراغ‌قوه ندارد."
+    override val timerStart = "شروع"
+    override val timerStop = "توقف"
+    override val timerReset = "صفر"
+    override val recoveryVerifyHint = "برای تأیید، همان رمزی را که موقع ساخت گذاشتی وارد کن."
     override val lockMethod = "روش قفل"
     override val methodPin = "پین"
     override val methodPattern = "الگو"
@@ -327,8 +369,8 @@ object Fa : Strings {
     override val filters = "فیلتر"
     override val favorites = "علاقه‌مندی"
     override val clearFilters = "حذف فیلترها"
-    override val moveMode = "جابه‌جایی"
-    override val moveModeHint = "اصل فایل پس از ذخیره حذف شود"
+    override val moveMode = "حذف اصل فایل"
+    override val moveModeHint = "بعد از اینکه فایل داخل مخزن ذخیره شد، اصل آن از گالری حذف شود"
     override val deleteOriginalFailed = "اندروید اجازهٔ حذف این فایل را نداد؛ خودت از گالری پاکش کن."
     override val storageLocation = "محل ذخیره"
 
@@ -476,6 +518,24 @@ object En : Strings {
     override val calendarTitle = "Calendar"
 
     override val buildLabel = "Build"
+    override val backAgainToExit = "Press back again to exit"
+    override val disguiseActivatedTitle = "Cover screen enabled"
+    override val disguiseHowCalculator = "To reach the lock: type your secret code, then press =."
+    override val disguiseHowCalendar = "To reach the lock: tap the month name three times, then enter your secret code."
+    override val disguiseHowNotes = "To reach the lock: tap the Notes title three times, then enter your secret code."
+    override val disguiseHowFlashlight = "To reach the lock: tap the title three times, then enter your secret code."
+    override val disguiseHowTimer = "To reach the lock: tap the timer reading three times, then enter your secret code."
+    override val iconChangedNote = "The app icon and name on your home screen changed too."
+    override val gotIt = "Got it"
+    override val flashlight = "Flashlight"
+    override val timer = "Timer"
+    override val torchOn = "On"
+    override val torchOff = "Off"
+    override val torchUnavailable = "This device has no flashlight."
+    override val timerStart = "Start"
+    override val timerStop = "Stop"
+    override val timerReset = "Reset"
+    override val recoveryVerifyHint = "Enter the same passcode you created the vault with."
     override val lockMethod = "Lock method"
     override val methodPin = "PIN"
     override val methodPattern = "Pattern"
@@ -513,8 +573,8 @@ object En : Strings {
     override val filters = "Filter"
     override val favorites = "Favourites"
     override val clearFilters = "Clear filters"
-    override val moveMode = "Move files"
-    override val moveModeHint = "Delete the original after saving"
+    override val moveMode = "Remove originals"
+    override val moveModeHint = "After a file is saved in the vault, delete the original from your gallery"
     override val deleteOriginalFailed = "Android refused to delete this file; remove it from your gallery yourself."
     override val storageLocation = "Stored in"
 

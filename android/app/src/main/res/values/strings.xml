@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">پستو</string>
+    <string name="app_name_calculator">ماشین‌حساب</string>
+    <string name="app_name_calendar">تقویم</string>
+    <string name="app_name_notes">یادداشت</string>
+    <string name="app_name_flashlight">چراغ‌قوه</string>
+    <string name="app_name_timer">تایمر</string>
 </resources>

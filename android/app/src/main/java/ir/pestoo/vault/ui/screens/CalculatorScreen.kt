@@ -63,10 +63,20 @@ fun CalculatorScreen(
         else -> right
     }
 
+    /**
+     * After an operator or "=" the display holds the previous result, so the
+     * next digit must replace it instead of appending. Without this, 5 × 3
+     * produced "53" and multiplication appeared to be broken.
+     */
     fun digit(char: Char) {
-        freshEntry = false
+        if (freshEntry) {
+            display = char.toString()
+            freshEntry = false
+            return
+        }
         display = when {
             display == "0" -> char.toString()
+            display == "Error" -> char.toString()
             display.length >= 12 -> display
             else -> display + char
         }
@@ -118,7 +128,14 @@ fun CalculatorScreen(
             "±" -> display = if (display.startsWith("-")) display.drop(1) else "-$display"
             "%" -> display = format((display.toDoubleOrNull() ?: 0.0) / 100.0)
             "+", "-", "×", "÷" -> operator(label.first())
-            "." -> if (!display.contains('.') && !freshEntry) display += "."
+            "." -> {
+                if (freshEntry) {
+                    display = "0."
+                    freshEntry = false
+                } else if (!display.contains('.') && display != "Error") {
+                    display += "."
+                }
+            }
             else -> if (label.length == 1 && label[0].isDigit()) digit(label[0])
         }
     }
@@ -140,6 +157,9 @@ fun CalculatorScreen(
                 text = display,
                 fontSize = 54.sp,
                 fontWeight = FontWeight.Light,
+                // Numbers are read left-to-right even inside a Persian UI;
+                // without this the digits reorder in RTL layout.
+                textDirection = androidx.compose.ui.text.style.TextDirection.Ltr,
                 textAlign = TextAlign.End,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

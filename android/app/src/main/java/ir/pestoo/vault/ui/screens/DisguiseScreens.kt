@@ -63,6 +63,8 @@ fun DisguiseScreen(
     when (type) {
         DisguiseType.CALENDAR -> CalendarScreen(secretCode, locale, onReveal)
         DisguiseType.NOTES -> NotesScreen(secretCode, onReveal)
+        DisguiseType.FLASHLIGHT -> FlashlightScreen(secretCode, onReveal)
+        DisguiseType.TIMER -> TimerScreen(secretCode, onReveal)
         else -> CalculatorScreen(secretCode = secretCode, onReveal = onReveal)
     }
 }
@@ -399,4 +401,174 @@ private fun toFaDigits(input: String): String = buildString(input.length) {
 @Composable
 fun CalculatorDisguise(secretCode: String, onReveal: () -> Unit) {
     CalculatorScreen(secretCode = secretCode, onReveal = onReveal)
+}
+
+
+// --------------------------------------------------------------- flashlight
+
+@Composable
+fun FlashlightScreen(
+    secretCode: String,
+    onReveal: () -> Unit,
+) {
+    val strings = LocalStrings.current
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(false) }
+    var showSecret by remember { mutableStateOf(false) }
+    val cameraId = remember { findTorchCamera(context) }
+
+    fun toggle() {
+        val id = cameraId ?: run {
+            android.widget.Toast.makeText(context, strings.torchUnavailable, android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        val manager = context.getSystemService(android.content.Context.CAMERA_SERVICE) as? android.hardware.camera2.CameraManager
+            ?: return
+        runCatching {
+            manager.setTorchMode(id, !on)
+            on = !on
+        }.onFailure {
+            android.widget.Toast.makeText(context, strings.torchUnavailable, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // Never leave the torch burning after the screen goes away.
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            if (on && cameraId != null) {
+                runCatching {
+                    (context.getSystemService(android.content.Context.CAMERA_SERVICE) as android.hardware.camera2.CameraManager)
+                        .setTorchMode(cameraId, false)
+                }
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(150.dp)
+                .clip(CircleShape)
+                .background(
+                    if (on) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.surfaceVariant,
+                )
+                .clickable { toggle() }
+                .secretTap { showSecret = true },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = androidx.compose.ui.res.painterResource(ir.pestoo.vault.R.drawable.ic_shield_outline),
+                contentDescription = null,
+                tint = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(64.dp),
+            )
+        }
+        Spacer(Modifier.height(28.dp))
+        Text(
+            text = if (on) strings.torchOn else strings.torchOff,
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.secretTap { showSecret = true },
+        )
+    }
+
+    if (showSecret) {
+        SecretCodeDialog(
+            secretCode = secretCode,
+            onDismiss = { showSecret = false },
+            onCorrect = {
+                showSecret = false
+                onReveal()
+            },
+        )
+    }
+}
+
+private fun findTorchCamera(context: android.content.Context): String? = runCatching {
+    val manager = context.getSystemService(android.content.Context.CAMERA_SERVICE) as android.hardware.camera2.CameraManager
+    manager.cameraIdList.firstOrNull { id ->
+        manager.getCameraCharacteristics(id)
+            .get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+    }
+}.getOrNull()
+
+// -------------------------------------------------------------------- timer
+
+@Composable
+fun TimerScreen(
+    secretCode: String,
+    onReveal: () -> Unit,
+) {
+    val strings = LocalStrings.current
+    var elapsed by remember { mutableLongStateOf(0L) }
+    var running by remember { mutableStateOf(false) }
+    var showSecret by remember { mutableStateOf(false) }
+
+    androidx.compose.runtime.LaunchedEffect(running) {
+        if (!running) return@LaunchedEffect
+        val startedAt = System.currentTimeMillis() - elapsed
+        while (running) {
+            elapsed = System.currentTimeMillis() - startedAt
+            kotlinx.coroutines.delay(50)
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = formatStopwatch(elapsed),
+            fontSize = 56.sp,
+            fontWeight = FontWeight.Light,
+            textDirection = androidx.compose.ui.text.style.TextDirection.Ltr,
+            modifier = Modifier
+                .secretTap { showSecret = true }
+                .padding(vertical = 12.dp),
+        )
+        Spacer(Modifier.height(24.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PrimaryButton(
+                text = if (running) strings.timerStop else strings.timerStart,
+                onClick = { running = !running },
+                modifier = Modifier.weight(1f),
+            )
+            SecondaryButton(
+                text = strings.timerReset,
+                onClick = {
+                    running = false
+                    elapsed = 0L
+                },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+
+    if (showSecret) {
+        SecretCodeDialog(
+            secretCode = secretCode,
+            onDismiss = { showSecret = false },
+            onCorrect = {
+                showSecret = false
+                onReveal()
+            },
+        )
+    }
+}
+
+private fun formatStopwatch(millis: Long): String {
+    val totalSeconds = millis / 1000
+    val minutes = totalSeconds / 60
+    val seconds = totalSeconds % 60
+    val hundredths = (millis % 1000) / 10
+    return "%02d:%02d.%02d".format(minutes, seconds, hundredths)
 }

@@ -474,13 +474,14 @@ fun ChangePasscodeSheet(
 
 @Composable
 fun RecoveryCodeSheet(
+    method: LockMethod,
     current: String?,
     onDismiss: () -> Unit,
     onRotate: (String) -> String?,
 ) {
     val strings = LocalStrings.current
     val clipboard = LocalClipboardManager.current
-    var passcode by remember { mutableStateOf("") }
+    var secret by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
 
     ir.pestoo.vault.ui.ModalSheet(onDismiss = onDismiss) {
@@ -496,27 +497,48 @@ fun RecoveryCodeSheet(
             )
         } else {
             Text(strings.newRecoveryBody, style = MaterialTheme.typography.bodySmall)
-            OutlinedTextField(
-                value = passcode,
-                onValueChange = { passcode = it },
-                singleLine = true,
-                label = { Text(strings.currentPasscodeLabel) },
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                    keyboardType = KeyboardType.NumberPassword,
-                ),
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth(),
+            Text(
+                strings.recoveryVerifyHint,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            // The current passcode is checked with whatever method the user
+            // actually chose — a pattern user must not be asked for digits.
+            if (method == LockMethod.PATTERN) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    PatternLock(onComplete = { secret = it })
+                    if (secret.isNotEmpty()) {
+                        Text(
+                            text = "•".repeat(secret.length),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            } else {
+                PinEntry(
+                    value = secret,
+                    onDigit = { if (secret.length < 12) secret += it },
+                    onBackspace = { if (secret.isNotEmpty()) secret = secret.dropLast(1) },
+                )
+            }
+
             error?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             PrimaryButton(
                 text = strings.newRecoveryCode,
-                enabled = passcode.length >= MIN_SECRET,
+                enabled = secret.length >= MIN_SECRET,
                 onClick = {
-                    val result = onRotate(passcode)
-                    if (result == null) error = strings.wrongPasscodeShort
-                    passcode = ""
+                    val result = onRotate(secret)
+                    if (result == null) {
+                        error = strings.wrongPasscodeShort
+                        secret = ""
+                    }
                 },
             )
         }

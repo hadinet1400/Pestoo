@@ -17,7 +17,8 @@ enum class DisguiseType(val labelFa: String, val labelEn: String) {
     CALCULATOR("ماشین‌حساب", "Calculator"),
     CALENDAR("تقویم", "Calendar"),
     NOTES("یادداشت", "Notes"),
-    OFF("بدون استتار", "None"),
+    FLASHLIGHT("چراغ‌قوه", "Flashlight"),
+    TIMER("تایمر", "Timer"),
 }
 
 class LockPrefs(context: Context) {

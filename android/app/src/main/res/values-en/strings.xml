@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Pestoo</string>
+    <string name="app_name_calculator">Calculator</string>
+    <string name="app_name_calendar">Calendar</string>
+    <string name="app_name_notes">Notes</string>
+    <string name="app_name_flashlight">Flashlight</string>
+    <string name="app_name_timer">Timer</string>
 </resources>

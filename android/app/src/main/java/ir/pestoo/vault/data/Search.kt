@@ -65,17 +65,23 @@ fun queryFiles(files: List<VaultFile>, query: VaultQuery): List<VaultFile> {
 }
 
 fun formatBytes(bytes: Long, persian: Boolean): String {
-    val units = listOf("B", "KB", "MB", "GB", "TB")
+    // Persian units keep the whole label right-to-left, so a size never renders
+    // as "KB 1.5" inside a Persian sentence.
+    val unitsFa = listOf("بایت", "کیلوبایت", "مگابایت", "گیگابایت", "ترابایت")
+    val unitsEn = listOf("B", "KB", "MB", "GB", "TB")
     var value = bytes.toDouble()
     var unit = 0
-    while (value >= 1024 && unit < units.lastIndex) {
+    while (value >= 1024 && unit < unitsEn.lastIndex) {
         value /= 1024
         unit += 1
     }
     val digits = if (value >= 100 || unit == 0) 0 else 1
     val text = String.format(java.util.Locale.US, "%.${digits}f", value)
-    val localized = if (persian) toPersianDigits(text) else text
-    return "$localized ${units[unit]}"
+    return if (persian) {
+        toPersianDigits(text).replace('.', '٫') + " " + unitsFa[unit]
+    } else {
+        "$text ${unitsEn[unit]}"
+    }
 }
 
 fun toPersianDigits(input: String): String = buildString(input.length) {

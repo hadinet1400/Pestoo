@@ -14,7 +14,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import android.os.SystemClock
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +48,29 @@ fun AppRoot(vm: VaultViewModel) {
     val direction = if (locale.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
     val context = LocalContext.current
     val gate = remember { BiometricGate(context) }
+
+    // A single back press must never drop the user out of the vault: it goes up
+    // one folder, closes settings, or asks for a second press. Two presses
+    // within two seconds lock the vault and leave the app.
+    var lastBackAt by remember { mutableLongStateOf(0L) }
+    BackHandler {
+        when {
+            vm.stage == Stage.Settings -> vm.closeSettings()
+
+            vm.stage == Stage.Vault && vm.goUpFolder() -> Unit
+
+            else -> {
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastBackAt <= 2000L) {
+                    vm.lockForExit()
+                    (context as? android.app.Activity)?.finishAndRemoveTask()
+                } else {
+                    lastBackAt = now
+                    vm.showMessage(locale.strings.backAgainToExit)
+                }
+            }
+        }
+    }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {

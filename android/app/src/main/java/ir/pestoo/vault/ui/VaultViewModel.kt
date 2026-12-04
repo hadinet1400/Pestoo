@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import ir.pestoo.vault.crypto.BiometricGate
 import ir.pestoo.vault.data.DisguiseType
 import ir.pestoo.vault.data.FileKind
+import ir.pestoo.vault.data.LauncherIcons
 import ir.pestoo.vault.data.LockMethod
 import ir.pestoo.vault.data.LockPrefs
 import ir.pestoo.vault.data.Scope
@@ -113,6 +114,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             disguiseType = prefs.disguiseType
             disguiseEnabled = prefs.disguiseEnabled && prefs.disguiseCode.length >= 4
             disguiseCode = prefs.disguiseCode
+            // Keep the launcher entry in sync with stored settings on every start.
+            runCatching { LauncherIcons.apply(application, disguiseType, disguiseEnabled) }
             val initialized = withContext(Dispatchers.IO) { repository.isInitialized() }
             stage = when {
                 !initialized -> Stage.Onboarding
@@ -265,11 +268,13 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun setDisguise(type: DisguiseType, enabled: Boolean, code: String) {
         val valid = code.length >= 4 && code.all(Char::isDigit)
         disguiseType = type
-        disguiseEnabled = enabled && valid && type != DisguiseType.OFF
+        disguiseEnabled = enabled && valid
         disguiseCode = if (valid) code else ""
         prefs.disguiseType = type
         prefs.disguiseEnabled = disguiseEnabled
         prefs.disguiseCode = disguiseCode
+        // Swap the home-screen icon and label to match the chosen cover.
+        runCatching { LauncherIcons.apply(getApplication(), type, disguiseEnabled) }
     }
 
     fun rotateRecoveryCode(passcode: String): String? {
@@ -330,6 +335,19 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun openFolder(id: String?) {
         currentFolderId = id
         search = ""
+    }
+
+    /** Moves one level up in the folder tree; returns false at the root. */
+    fun goUpFolder(): Boolean {
+        val current = currentFolderId ?: return false
+        currentFolderId = folders.firstOrNull { it.id == current }?.parentId
+        search = ""
+        return true
+    }
+
+    /** Called from the back handler: lock first, then let the UI finish. */
+    fun lockForExit() {
+        lock()
     }
 
     fun updateSearch(value: String) {
@@ -434,6 +452,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             disguiseEnabled = false
             disguiseCode = ""
             disguiseType = DisguiseType.CALCULATOR
+            runCatching { LauncherIcons.apply(getApplication(), DisguiseType.CALCULATOR, false) }
             stage = Stage.Onboarding
         }
     }

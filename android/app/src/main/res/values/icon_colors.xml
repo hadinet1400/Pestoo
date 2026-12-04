@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="icon_bg_calculator">#1E2733</color>
+    <color name="icon_bg_calendar">#FAFAFA</color>
+    <color name="icon_bg_notes">#FFFBEA</color>
+    <color name="icon_bg_flashlight">#1A1F26</color>
+    <color name="icon_bg_timer">#F2F5F9</color>
+</resources>

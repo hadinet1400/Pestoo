@@ -60,6 +60,7 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
     var recoverySheet by remember { mutableStateOf(false) }
     var disguiseSheet by remember { mutableStateOf(false) }
     var biometricError by remember { mutableStateOf<String?>(null) }
+    var guidanceFor by remember { mutableStateOf<DisguiseType?>(null) }
 
     if (panel == Panel.PRIVACY) {
         Column(
@@ -265,9 +266,17 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
 
     if (recoverySheet) {
         RecoveryCodeSheet(
+            method = vm.lockMethod,
             current = vm.recoveryCode.ifEmpty { null },
             onDismiss = { recoverySheet = false },
             onRotate = { passcode -> vm.rotateRecoveryCode(passcode) },
+        )
+    }
+
+    guidanceFor?.let { type ->
+        DisguiseGuidanceDialog(
+            type = type,
+            onDismiss = { guidanceFor = null },
         )
     }
 
@@ -281,6 +290,7 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
             onSave = { type, on, value ->
                 vm.setDisguise(type, on, value)
                 disguiseSheet = false
+                if (on) guidanceFor = type else vm.showMessage(strings.disguiseDisabled)
             },
         )
     }
@@ -320,16 +330,26 @@ private fun DisguiseSheet(
         NoticeBox(strings.disguiseBody)
 
         Text(strings.disguiseTypeLabel, style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(DisguiseType.CALCULATOR, DisguiseType.CALENDAR, DisguiseType.NOTES).forEach { item ->
-                FilterChip(
-                    text = if (persian) item.labelFa else item.labelEn,
-                    selected = type == item,
-                    onClick = {
-                        type = item
-                        on = true
-                    },
-                )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                DisguiseType.CALCULATOR,
+                DisguiseType.CALENDAR,
+                DisguiseType.NOTES,
+                DisguiseType.FLASHLIGHT,
+                DisguiseType.TIMER,
+            ).chunked(3).forEach { rowItems ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rowItems.forEach { item ->
+                        FilterChip(
+                            text = if (persian) item.labelFa else item.labelEn,
+                            selected = type == item,
+                            onClick = {
+                                type = item
+                                on = true
+                            },
+                        )
+                    }
+                }
             }
         }
 
@@ -367,4 +387,33 @@ private fun DisguiseSheet(
         }
         TextButtonRow(text = strings.back, onClick = onDismiss)
     }
+}
+
+@Composable
+private fun DisguiseGuidanceDialog(type: DisguiseType, onDismiss: () -> Unit) {
+    val strings = LocalStrings.current
+    val how = when (type) {
+        DisguiseType.CALCULATOR -> strings.disguiseHowCalculator
+        DisguiseType.CALENDAR -> strings.disguiseHowCalendar
+        DisguiseType.NOTES -> strings.disguiseHowNotes
+        DisguiseType.FLASHLIGHT -> strings.disguiseHowFlashlight
+        DisguiseType.TIMER -> strings.disguiseHowTimer
+    }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(strings.disguiseActivatedTitle) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(how, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    strings.iconChangedNote,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) { Text(strings.gotIt) }
+        },
+    )
 }
