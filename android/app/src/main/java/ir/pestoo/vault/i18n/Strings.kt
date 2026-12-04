@@ -1,0 +1,369 @@
+package ir.pestoo.vault.i18n
+
+/**
+ * Strings are a typed interface rather than a key/value map, so a missing
+ * translation is a compile error instead of a blank label at runtime.
+ */
+interface Strings {
+    val appName: String
+    val appTagline: String
+
+    val onboardingTitle1: String
+    val onboardingBody1: String
+    val onboardingTitle2: String
+    val onboardingBody2: String
+    val onboardingTitle3: String
+    val onboardingBody3: String
+    val onboardingNext: String
+    val onboardingStart: String
+
+    val createTitle: String
+    val createBody: String
+    val passcodeLabel: String
+    val confirmLabel: String
+    val createButton: String
+    val passcodeTooShort: String
+    val passcodeMismatch: String
+
+    val recoveryTitle: String
+    val recoveryBody: String
+    val recoveryWarning: String
+    val copy: String
+    val copied: String
+    val recoverySaved: String
+
+    val unlockTitle: String
+    val unlockButton: String
+    val wrongPasscode: String
+    val forgotPasscode: String
+    val recoveryLabel: String
+    val unlockWithCode: String
+    val back: String
+
+    val home: String
+    val searchPlaceholder: String
+    val allFiles: String
+    val trash: String
+    val folders: String
+    val newFolder: String
+    val folderName: String
+    val create: String
+    val cancel: String
+    val save: String
+    val delete: String
+    val restore: String
+    val moveTo: String
+    val rootFolder: String
+
+    val emptyTitle: String
+    val emptyBody: String
+    val emptySearch: String
+    val emptyTrash: String
+
+    val addFiles: String
+    val sortBy: String
+    val sortName: String
+    val sortSize: String
+    val sortDate: String
+    val filterImages: String
+    val filterVideos: String
+    val filterAudio: String
+    val filterDocs: String
+    val filterArchives: String
+
+    val detailTitle: String
+    val fieldName: String
+    val fieldType: String
+    val fieldSize: String
+    val fieldCreated: String
+    val fieldModified: String
+    val fieldFolder: String
+    val fieldStorage: String
+    val storageEncrypted: String
+    val favoriteAdd: String
+    val favoriteRemove: String
+    val openWith: String
+
+    val settings: String
+    val language: String
+    val languageFa: String
+    val languageEn: String
+    val security: String
+    val changePasscode: String
+    val privacy: String
+    val about: String
+    val lockNow: String
+    val storageUsed: String
+    val deleteAll: String
+    val deleteAllConfirm: String
+    val yesDelete: String
+
+    val privacyTitle: String
+    val privacyIntro: String
+    val privacyNoNetwork: String
+    val privacyNoKey: String
+    val privacyNoAds: String
+    val privacyMinimalAccess: String
+    val privacyDeleteAnytime: String
+
+    val aboutTitle: String
+    val aboutBody: String
+    val version: String
+
+    val encrypting: String
+    val addFileError: String
+    val openFileError: String
+
+    fun fileCount(count: Int): String
+    fun addedCount(count: Int): String
+    fun itemsCount(count: Int): String
+}
+
+object Fa : Strings {
+    override val appName = "پستو"
+    override val appTagline = "گالری و فایل خصوصی"
+
+    override val onboardingTitle1 = "فایل‌هایت روی گوشی خودت رمز می‌شوند"
+    override val onboardingBody1 =
+        "پیش از هر ذخیره‌سازی، محتوا با AES-256 رمز می‌شود. کلید فقط روی همین گوشی می‌ماند."
+    override val onboardingTitle2 = "بدون اینترنت هم کامل کار می‌کند"
+    override val onboardingBody2 =
+        "پستو برای باز کردن و مرتب‌کردن فایل‌ها به هیچ سروری نیاز ندارد. برنامه اصلاً اجازهٔ اینترنت ندارد."
+    override val onboardingTitle3 = "ما کلید نداریم"
+    override val onboardingBody3 =
+        "اگر رمزت را فراموش کنی، هیچ‌کس — حتی ما — نمی‌تواند فایل‌ها را باز کند. کد بازیابی را جای مطمئن نگه دار."
+    override val onboardingNext = "بعدی"
+    override val onboardingStart = "شروع"
+
+    override val createTitle = "یک رمز ورود بساز"
+    override val createBody = "حداقل ۶ نویسه. این رمز، کلید مخزن توست."
+    override val passcodeLabel = "رمز"
+    override val confirmLabel = "تکرار رمز"
+    override val createButton = "ساختن مخزن"
+    override val passcodeTooShort = "رمز باید حداقل ۶ نویسه باشد."
+    override val passcodeMismatch = "دو رمز یکسان نیستند."
+
+    override val recoveryTitle = "کد بازیابی"
+    override val recoveryBody =
+        "این کد را روی کاغذ بنویس و جای مطمئن نگه دار. تنها راه باز کردن مخزن در صورت فراموشی رمز است."
+    override val recoveryWarning = "اگر هم رمز و هم این کد را گم کنی، فایل‌ها برای همیشه از دست می‌روند."
+    override val copy = "کپی"
+    override val copied = "کپی شد"
+    override val recoverySaved = "نوشتم، ادامه"
+
+    override val unlockTitle = "رمز را وارد کن"
+    override val unlockButton = "باز کردن"
+    override val wrongPasscode = "رمز درست نیست."
+    override val forgotPasscode = "رمز را فراموش کردم"
+    override val recoveryLabel = "کد بازیابی"
+    override val unlockWithCode = "باز کردن با کد"
+    override val back = "بازگشت"
+
+    override val home = "مخزن"
+    override val searchPlaceholder = "جست‌وجوی نام یا برچسب…"
+    override val allFiles = "همهٔ فایل‌ها"
+    override val trash = "سطل زباله"
+    override val folders = "پوشه‌ها"
+    override val newFolder = "پوشهٔ جدید"
+    override val folderName = "نام پوشه"
+    override val create = "ساختن"
+    override val cancel = "لغو"
+    override val save = "ذخیره"
+    override val delete = "حذف"
+    override val restore = "بازگردانی"
+    override val moveTo = "انتقال به…"
+    override val rootFolder = "مخزن"
+
+    override val emptyTitle = "هنوز چیزی اینجا نیست"
+    override val emptyBody = "با دکمهٔ + فایل اضافه کن. فایل‌ها پیش از ذخیره رمز می‌شوند."
+    override val emptySearch = "چیزی پیدا نشد"
+    override val emptyTrash = "سطل زباله خالی است"
+
+    override val addFiles = "افزودن فایل"
+    override val sortBy = "مرتب‌سازی"
+    override val sortName = "نام"
+    override val sortSize = "حجم"
+    override val sortDate = "تاریخ"
+    override val filterImages = "عکس"
+    override val filterVideos = "ویدیو"
+    override val filterAudio = "صدا"
+    override val filterDocs = "سند"
+    override val filterArchives = "فشرده"
+
+    override val detailTitle = "جزئیات فایل"
+    override val fieldName = "نام"
+    override val fieldType = "نوع"
+    override val fieldSize = "حجم"
+    override val fieldCreated = "تاریخ افزودن"
+    override val fieldModified = "آخرین تغییر"
+    override val fieldFolder = "پوشه"
+    override val fieldStorage = "محل ذخیره"
+    override val storageEncrypted = "رمزگذاری‌شده روی این دستگاه"
+    override val favoriteAdd = "افزودن به علاقه‌مندی"
+    override val favoriteRemove = "حذف از علاقه‌مندی"
+    override val openWith = "باز کردن با برنامهٔ دیگر"
+
+    override val settings = "تنظیمات"
+    override val language = "زبان"
+    override val languageFa = "فارسی"
+    override val languageEn = "English"
+    override val security = "امنیت"
+    override val changePasscode = "تغییر رمز"
+    override val privacy = "حریم خصوصی"
+    override val about = "درباره"
+    override val lockNow = "قفل کردن"
+    override val storageUsed = "فضای مصرف‌شده"
+    override val deleteAll = "پاک کردن همهٔ داده‌ها"
+    override val deleteAllConfirm = "همهٔ فایل‌ها و پوشه‌ها برای همیشه پاک می‌شوند. مطمئنی؟"
+    override val yesDelete = "بله، پاک کن"
+
+    override val privacyTitle = "حریم خصوصی"
+    override val privacyIntro = "این صفحه دقیقاً می‌گوید پستو چه کاری می‌کند و چه کاری نمی‌کند."
+    override val privacyNoNetwork = "برنامه هیچ مجوز اینترنتی ندارد؛ سیستم‌عامل اجازهٔ اتصال نمی‌دهد."
+    override val privacyNoKey = "کلید رمز فقط روی گوشی ساخته می‌شود و هرگز از آن خارج نمی‌شود."
+    override val privacyNoAds = "هیچ SDK تبلیغاتی یا ردیاب تحلیلی در برنامه نیست."
+    override val privacyMinimalAccess =
+        "پستو فقط فایل‌هایی را می‌بیند که خودت با انتخاب‌گر سیستم انتخاب می‌کنی."
+    override val privacyDeleteAnytime = "هر لحظه می‌توانی همهٔ داده‌ها را برای همیشه پاک کنی."
+
+    override val aboutTitle = "درباره"
+    override val aboutBody =
+        "پستو یک مخزن رمزگذاری‌شدهٔ آفلاین است. محتوای فایل‌ها هرگز از گوشی خارج نمی‌شود."
+    override val version = "نسخه"
+
+    override val encrypting = "در حال رمزگذاری…"
+    override val addFileError = "خواندن این فایل ممکن نشد."
+    override val openFileError = "باز کردن این فایل ممکن نشد."
+
+    override fun fileCount(count: Int) = "${toFa(count)} فایل"
+    override fun addedCount(count: Int) = "${toFa(count)} فایل اضافه شد"
+    override fun itemsCount(count: Int) = "${toFa(count)} مورد"
+
+    private fun toFa(value: Int): String =
+        value.toString().map { if (it in '0'..'9') '۰' + (it - '0') else it }.joinToString("")
+}
+
+object En : Strings {
+    override val appName = "Pestoo"
+    override val appTagline = "Private gallery and files"
+
+    override val onboardingTitle1 = "Your files are encrypted on your phone"
+    override val onboardingBody1 =
+        "Content is encrypted with AES-256 before it is stored. The key never leaves this device."
+    override val onboardingTitle2 = "Works fully offline"
+    override val onboardingBody2 =
+        "Pestoo needs no server to open or organise files. The app has no internet permission at all."
+    override val onboardingTitle3 = "We do not hold the key"
+    override val onboardingBody3 =
+        "If you forget your passcode, nobody — including us — can open your files. Keep the recovery code safe."
+    override val onboardingNext = "Next"
+    override val onboardingStart = "Get started"
+
+    override val createTitle = "Create a passcode"
+    override val createBody = "At least 6 characters. This passcode is the key to your vault."
+    override val passcodeLabel = "Passcode"
+    override val confirmLabel = "Repeat passcode"
+    override val createButton = "Create vault"
+    override val passcodeTooShort = "Passcode must be at least 6 characters."
+    override val passcodeMismatch = "The two passcodes do not match."
+
+    override val recoveryTitle = "Recovery code"
+    override val recoveryBody =
+        "Write this down and keep it somewhere safe. It is the only way back in if you forget your passcode."
+    override val recoveryWarning = "Lose both the passcode and this code and your files are gone for good."
+    override val copy = "Copy"
+    override val copied = "Copied"
+    override val recoverySaved = "I saved it, continue"
+
+    override val unlockTitle = "Enter your passcode"
+    override val unlockButton = "Unlock"
+    override val wrongPasscode = "Wrong passcode."
+    override val forgotPasscode = "I forgot my passcode"
+    override val recoveryLabel = "Recovery code"
+    override val unlockWithCode = "Unlock with code"
+    override val back = "Back"
+
+    override val home = "Vault"
+    override val searchPlaceholder = "Search name or tag…"
+    override val allFiles = "All files"
+    override val trash = "Trash"
+    override val folders = "Folders"
+    override val newFolder = "New folder"
+    override val folderName = "Folder name"
+    override val create = "Create"
+    override val cancel = "Cancel"
+    override val save = "Save"
+    override val delete = "Delete"
+    override val restore = "Restore"
+    override val moveTo = "Move to…"
+    override val rootFolder = "Vault"
+
+    override val emptyTitle = "Nothing here yet"
+    override val emptyBody = "Tap + to add files. Everything is encrypted before it is stored."
+    override val emptySearch = "No matches"
+    override val emptyTrash = "Trash is empty"
+
+    override val addFiles = "Add files"
+    override val sortBy = "Sort"
+    override val sortName = "Name"
+    override val sortSize = "Size"
+    override val sortDate = "Date"
+    override val filterImages = "Images"
+    override val filterVideos = "Videos"
+    override val filterAudio = "Audio"
+    override val filterDocs = "Documents"
+    override val filterArchives = "Archives"
+
+    override val detailTitle = "File details"
+    override val fieldName = "Name"
+    override val fieldType = "Type"
+    override val fieldSize = "Size"
+    override val fieldCreated = "Added"
+    override val fieldModified = "Modified"
+    override val fieldFolder = "Folder"
+    override val fieldStorage = "Storage"
+    override val storageEncrypted = "Encrypted on this device"
+    override val favoriteAdd = "Add to favourites"
+    override val favoriteRemove = "Remove from favourites"
+    override val openWith = "Open with another app"
+
+    override val settings = "Settings"
+    override val language = "Language"
+    override val languageFa = "فارسی"
+    override val languageEn = "English"
+    override val security = "Security"
+    override val changePasscode = "Change passcode"
+    override val privacy = "Privacy"
+    override val about = "About"
+    override val lockNow = "Lock now"
+    override val storageUsed = "Storage used"
+    override val deleteAll = "Delete all data"
+    override val deleteAllConfirm = "All files and folders will be permanently deleted. Are you sure?"
+    override val yesDelete = "Yes, delete"
+
+    override val privacyTitle = "Privacy"
+    override val privacyIntro = "This page states exactly what Pestoo does and does not do."
+    override val privacyNoNetwork = "The app has no internet permission; the OS will not allow a connection."
+    override val privacyNoKey = "The encryption key is created on your phone and never leaves it."
+    override val privacyNoAds = "There is no advertising SDK and no analytics tracker in the app."
+    override val privacyMinimalAccess = "Pestoo only sees the files you pick through the system picker."
+    override val privacyDeleteAnytime = "You can permanently delete everything at any time."
+
+    override val aboutTitle = "About"
+    override val aboutBody =
+        "Pestoo is an offline encrypted vault. File content never leaves your phone."
+    override val version = "Version"
+
+    override val encrypting = "Encrypting…"
+    override val addFileError = "This file could not be read."
+    override val openFileError = "This file could not be opened."
+
+    override fun fileCount(count: Int) = if (count == 1) "1 file" else "$count files"
+    override fun addedCount(count: Int) = if (count == 1) "1 file added" else "$count files added"
+    override fun itemsCount(count: Int) = if (count == 1) "1 item" else "$count items"
+}
+
+enum class AppLocale(val strings: Strings, val isRtl: Boolean, val tag: String) {
+    FA(Fa, true, "fa"),
+    EN(En, false, "en"),
+}
