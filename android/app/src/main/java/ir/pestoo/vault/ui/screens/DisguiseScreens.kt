@@ -50,6 +50,10 @@ import ir.pestoo.vault.ui.PrimaryButton
 import ir.pestoo.vault.ui.SecondaryButton
 import java.util.Calendar
 import java.util.GregorianCalendar
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 
 /**
  * Cover screens.
@@ -84,7 +88,7 @@ fun DisguiseScreen(
 }
 
 /** Counts taps that arrive within a short window and fires on the third. */
-private fun Modifier.secretTap(onTripleTap: () -> Unit): Modifier = pointerInput(Unit) {
+internal fun Modifier.secretTap(onTripleTap: () -> Unit): Modifier = pointerInput(Unit) {
     var taps = 0
     var firstTapAt = 0L
     detectTapGestures {
@@ -102,7 +106,7 @@ private fun Modifier.secretTap(onTripleTap: () -> Unit): Modifier = pointerInput
 }
 
 @Composable
-private fun SecretCodeDialog(
+internal fun SecretCodeDialog(
     secretCode: String,
     onDismiss: () -> Unit,
     onCorrect: () -> Unit,
