@@ -132,6 +132,7 @@ interface Strings {
     val privacyUpdated: String
 
     // --- in-disguise guide ---
+    val checking: String
     val newPasscodeLabel: String
     val next: String
     val passcodeChanged: String
@@ -402,6 +403,7 @@ object Fa : Strings {
     override val privacyContactBody =
         "برای هر پرسشی دربارهٔ حریم خصوصی از مسیر «تنظیمات ← درباره» و ایمیل پشتیبانی با ما در تماس باش."
     override val privacyUpdated = "آخرین به‌روزرسانی: آذر ۱۴۰۴"
+    override val checking = "در حال بررسی…"
     override val newPasscodeLabel = "رمز جدید"
     override val next = "بعدی"
     override val passcodeChanged = "رمز با موفقیت تغییر کرد"
@@ -675,6 +677,7 @@ object En : Strings {
     override val privacyContactBody =
         "For any privacy question, reach us from Settings → About or the support email."
     override val privacyUpdated = "Last updated: December 2026"
+    override val checking = "Checking…"
     override val newPasscodeLabel = "New passcode"
     override val next = "Next"
     override val passcodeChanged = "Passcode changed"

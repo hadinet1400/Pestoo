@@ -215,6 +215,9 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
                 passcodeSheet = false
                 passcodeError = null
             },
+            onVerifyCurrent = { candidate, result ->
+                vm.verifyPasscode(candidate, result)
+            },
             onSubmit = { current, next ->
                 passcodeError = null
                 vm.changePasscode(current, next) { failure ->

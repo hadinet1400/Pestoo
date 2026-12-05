@@ -91,7 +91,20 @@ object Crypto {
         bytes?.fill(0)
     }
 
-    const val MIN_PASSCODE = 6
+    /**
+     * Minimum secret length.
+     *
+     * This is 4 rather than 6 because a pattern is stored as the string of its
+     * dots ("0124"), and a four-dot pattern is legitimate. The stricter
+     * six-character rule is enforced in the UI for numeric PINs only, where it
+     * actually means something. Keeping the hard limit here at 6 rejected valid
+     * patterns during a passcode change, which looked like "the new passcode
+     * does not save".
+     */
+    const val MIN_PASSCODE = 4
+
+    /** Numeric PINs must be longer than the shortest useful pattern. */
+    const val MIN_PIN = 6
 }
 
 class VaultCryptoException(message: String, cause: Throwable? = null) : Exception(message, cause)

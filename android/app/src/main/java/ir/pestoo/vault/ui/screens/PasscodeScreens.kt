@@ -43,7 +43,8 @@ import ir.pestoo.vault.ui.PrimaryButton
 import ir.pestoo.vault.ui.SecondaryButton
 import ir.pestoo.vault.ui.TextButtonRow
 
-private const val MIN_SECRET = 6
+private const val MIN_PIN = 6
+private const val MIN_PATTERN = 4
 
 @Composable
 fun SetupScreen(
@@ -67,7 +68,7 @@ fun SetupScreen(
 
     fun submit(secret: String) {
         error = null
-        if (secret.length < MIN_SECRET) {
+        if (secret.length < MIN_PIN) {
             error = if (method == LockMethod.PATTERN) strings.patternTooShort else strings.passcodeTooShort
             return
         }
@@ -145,7 +146,7 @@ fun SetupScreen(
             if (method == LockMethod.PIN) {
                 PrimaryButton(
                     text = if (busy) strings.encrypting else strings.createButton,
-                    enabled = !busy && confirm.length >= MIN_SECRET,
+                    enabled = !busy && confirm.length >= MIN_PIN,
                     onClick = { submit(confirm) },
                 )
                 if (confirming) {
@@ -329,7 +330,7 @@ fun UnlockScreen(
                 RecoveryInput(onSubmit = onUnlockWithRecovery)
             } else if (method == LockMethod.PATTERN) {
                 PatternLock(onComplete = { pattern ->
-                    if (pattern.length >= MIN_SECRET) onUnlock(pattern)
+                    if (pattern.length >= MIN_PIN) onUnlock(pattern)
                 })
             } else {
                 PinEntry(
@@ -339,7 +340,7 @@ fun UnlockScreen(
                 )
                 PrimaryButton(
                     text = if (busy) strings.encrypting else strings.unlockButton,
-                    enabled = !busy && value.length >= MIN_SECRET,
+                    enabled = !busy && value.length >= MIN_PIN,
                     onClick = { onUnlock(value) },
                 )
             }
@@ -402,10 +403,21 @@ private fun RecoveryInput(onSubmit: (String) -> Unit) {
  * recovery code. The old version asked for the recovery code, which most users
  * never wrote down, so changing the passcode looked broken.
  */
+/**
+ * Changing the lock secret.
+ *
+ * Three explicit steps: current → new → repeat. The current secret is verified
+ * with the real key before the user is asked for a new one, so a wrong entry
+ * fails immediately instead of after typing everything twice.
+ *
+ * Both lock methods get a visible confirm button. A pattern used to advance only
+ * on the gesture ending, which made it unclear whether anything was accepted.
+ */
 @Composable
 fun ChangePasscodeSheet(
     method: LockMethod,
     onDismiss: () -> Unit,
+    onVerifyCurrent: (String, (Boolean) -> Unit) -> Unit,
     onSubmit: (current: String, next: String) -> Unit,
     errorText: String? = null,
 ) {
@@ -415,37 +427,58 @@ fun ChangePasscodeSheet(
     var next by remember { mutableStateOf("") }
     var repeat by remember { mutableStateOf("") }
     var localError by remember { mutableStateOf<String?>(null) }
+    var checking by remember { mutableStateOf(false) }
 
+    val isPattern = method == LockMethod.PATTERN
+    val minLength = if (isPattern) MIN_PATTERN else MIN_PIN
     val shown = when (step) {
         0 -> current
         1 -> next
         else -> repeat
     }
 
-    fun accept(value: String) {
+    fun setShown(value: String) {
+        when (step) {
+            0 -> current = value
+            1 -> next = value
+            else -> repeat = value
+        }
+    }
+
+    fun advance() {
         localError = null
         when (step) {
             0 -> {
-                current = value
-                step = 1
-            }
-            1 -> {
-                if (value.length < MIN_SECRET) {
-                    localError = strings.passcodeTooShort
+                if (shown.length < minLength) {
+                    localError = if (isPattern) strings.patternTooShort else strings.passcodeTooShort
                     return
                 }
-                next = value
+                checking = true
+                onVerifyCurrent(shown) { ok ->
+                    checking = false
+                    if (ok) {
+                        step = 1
+                    } else {
+                        localError = strings.passcodeWrongCurrent
+                        current = ""
+                    }
+                }
+            }
+            1 -> {
+                if (shown.length < minLength) {
+                    localError = if (isPattern) strings.patternTooShort else strings.passcodeTooShort
+                    return
+                }
                 step = 2
             }
             else -> {
-                if (value != next) {
+                if (shown != next) {
                     localError = strings.passcodeMismatch
                     step = 1
                     next = ""
                     repeat = ""
                     return
                 }
-                repeat = value
                 onSubmit(current, next)
             }
         }
@@ -464,8 +497,6 @@ fun ChangePasscodeSheet(
             style = MaterialTheme.typography.titleMedium,
         )
 
-        // A progress hint so the user always knows which of the three steps
-        // they are on.
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             repeat(3) { index ->
                 Box(
@@ -480,42 +511,25 @@ fun ChangePasscodeSheet(
             }
         }
 
-        if (method == LockMethod.PATTERN) {
+        if (isPattern) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                PatternLock(onComplete = ::accept)
-                if (shown.isNotEmpty()) {
-                    Text(
-                        text = "•".repeat(shown.length),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
+                PatternLock(onComplete = { drawn -> setShown(drawn) })
+                Text(
+                    text = if (shown.isEmpty()) strings.patternHint else "•".repeat(shown.length),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (shown.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant
+                    else MaterialTheme.colorScheme.primary,
+                )
             }
         } else {
             PinEntry(
                 value = shown,
-                onDigit = { digit ->
-                    if (shown.length >= 12) return@PinEntry
-                    val updated = shown + digit
-                    if (step == 0) current = updated
-                    if (step == 1) next = updated
-                    if (step == 2) repeat = updated
-                },
-                onBackspace = {
-                    when (step) {
-                        0 -> current = current.dropLast(1)
-                        1 -> next = next.dropLast(1)
-                        else -> repeat = repeat.dropLast(1)
-                    }
-                },
-            )
-            PrimaryButton(
-                text = strings.next,
-                enabled = shown.length >= MIN_SECRET,
-                onClick = { accept(shown) },
+                onDigit = { digit -> if (shown.length < 12) setShown(shown + digit) },
+                onBackspace = { if (shown.isNotEmpty()) setShown(shown.dropLast(1)) },
             )
         }
 
@@ -523,6 +537,16 @@ fun ChangePasscodeSheet(
         message?.let {
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
+
+        PrimaryButton(
+            text = when {
+                checking -> strings.checking
+                step == 2 -> strings.save
+                else -> strings.next
+            },
+            enabled = !checking && shown.length >= minLength,
+            onClick = { advance() },
+        )
 
         if (step > 0) {
             TextButtonRow(
@@ -599,7 +623,7 @@ fun RecoveryCodeSheet(
             }
             PrimaryButton(
                 text = strings.newRecoveryCode,
-                enabled = secret.length >= MIN_SECRET,
+                enabled = secret.length >= MIN_PIN,
                 onClick = {
                     val result = onRotate(secret)
                     if (result == null) {

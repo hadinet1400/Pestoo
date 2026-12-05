@@ -494,6 +494,16 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Verifies the current secret before the user is asked for a new one. */
+    fun verifyPasscode(candidate: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching { repository.verifyPasscode(candidate) }.getOrDefault(false)
+            }
+            onResult(ok)
+        }
+    }
+
     fun deleteEverything() {
         viewModelScope.launch {
             withContext(Dispatchers.IO) {

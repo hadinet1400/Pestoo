@@ -49,15 +49,28 @@ fun PatternLock(
     val idleColor = MaterialTheme.colorScheme.outline
     val fillColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
 
+    /**
+     * Nearest dot within a generous radius.
+     *
+     * The old test only accepted a touch very close to the centre (0.42 of a
+     * cell), so dragging quickly skipped dots and the same pattern produced a
+     * different string each time — which read as "the pattern does not save".
+     * Now the nearest dot wins anywhere inside its cell.
+     */
     fun nodeAt(position: Offset, size: Float): Int? {
         val cell = size / 3f
-        val col = (position.x / cell).toInt()
-        val row = (position.y / cell).toInt()
-        if (col !in 0..2 || row !in 0..2) return null
-        val centerX = (col + 0.5f) * cell
-        val centerY = (row + 0.5f) * cell
-        val distance = hypot(position.x - centerX, position.y - centerY)
-        return if (distance <= cell / 2.4f) row * 3 + col else null
+        var best: Int? = null
+        var bestDistance = Float.MAX_VALUE
+        for (index in 0 until 9) {
+            val centerX = (index % 3 + 0.5f) * cell
+            val centerY = (index / 3 + 0.5f) * cell
+            val distance = hypot(position.x - centerX, position.y - centerY)
+            if (distance <= cell * 0.62f && distance < bestDistance) {
+                bestDistance = distance
+                best = index
+            }
+        }
+        return best
     }
 
     Box(

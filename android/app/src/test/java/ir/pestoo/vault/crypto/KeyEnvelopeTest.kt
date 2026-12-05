@@ -76,6 +76,15 @@ class KeyEnvelopeTest {
     }
 
     @Test
+    fun `a pattern-length passcode can replace a pin`() {
+        // Patterns are stored as dot strings such as "0124"; changing a six-digit
+        // PIN to a four-dot pattern used to throw PASSCODE_TOO_SHORT.
+        val (envelope, dataKey) = KeyEnvelope.create("123456", recovery)
+        val rotated = KeyEnvelope.withNewPasscode(envelope, dataKey, "0124")
+        assertArrayEquals(dataKey, KeyEnvelope.unwrap(rotated, "0124"))
+    }
+
+    @Test
     fun `changing the passcode does not change the salt`() {
         val (envelope, dataKey) = KeyEnvelope.create(passcode, recovery)
         val rotated = KeyEnvelope.withNewPasscode(envelope, dataKey, "another1")

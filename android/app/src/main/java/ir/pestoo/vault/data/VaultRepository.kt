@@ -149,6 +149,12 @@ class VaultRepository(context: Context) {
         return ok
     }
 
+    /** Checks a secret against the stored key without changing anything. */
+    fun verifyPasscode(candidate: String): Boolean {
+        val key = runCatching { requireKey() }.getOrNull() ?: return false
+        return runCatching { passcodeMatches(readEnvelope(), candidate, key) }.getOrDefault(false)
+    }
+
     /** True when [candidate] unwraps the data key stored in [envelope]. */
     private fun passcodeMatches(
         envelope: KeyEnvelope,
