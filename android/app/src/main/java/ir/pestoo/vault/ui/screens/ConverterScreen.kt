@@ -46,7 +46,7 @@ import java.math.RoundingMode
  * Every conversion is real arithmetic on real units, done offline — nothing is
  * faked, so a stranger who uses it sees an ordinary converter app.
  */
-private class Unit(
+private class Measure(
     val fa: String,
     val en: String,
     val toBase: (Double) -> Double,
@@ -54,9 +54,9 @@ private class Unit(
 )
 
 private fun linear(fa: String, en: String, factor: Double) =
-    Unit(fa, en, { it * factor }, { it / factor })
+    Measure(fa, en, { it * factor }, { it / factor })
 
-private class Category(val fa: String, val en: String, val units: List<Unit>)
+private class Category(val fa: String, val en: String, val units: List<Measure>)
 
 private val CATEGORIES: List<Category> = listOf(
     Category(
@@ -84,9 +84,9 @@ private val CATEGORIES: List<Category> = listOf(
     Category(
         "دما", "Temperature",
         listOf(
-            Unit("سلسیوس", "Celsius", { it }, { it }),
-            Unit("فارنهایت", "Fahrenheit", { (it - 32.0) * 5.0 / 9.0 }, { it * 9.0 / 5.0 + 32.0 }),
-            Unit("کلوین", "Kelvin", { it - 273.15 }, { it + 273.15 }),
+            Measure("سلسیوس", "Celsius", { it }, { it }),
+            Measure("فارنهایت", "Fahrenheit", { (it - 32.0) * 5.0 / 9.0 }, { it * 9.0 / 5.0 + 32.0 }),
+            Measure("کلوین", "Kelvin", { it - 273.15 }, { it + 273.15 }),
         ),
     ),
     Category(
@@ -130,7 +130,7 @@ fun ConverterScreen(
     val fromUnit = units.getOrElse(fromIndex) { units.first() }
     val toUnit = units.getOrElse(toIndex) { units.last() }
 
-    fun unitName(unit: Unit) = if (persian) unit.fa else unit.en
+    fun unitName(unit: Measure) = if (persian) unit.fa else unit.en
 
     val value = input.replace(',', '.').replace('٫', '.').toDoubleOrNull()
     val result: String? = value?.let {
@@ -199,7 +199,7 @@ fun ConverterScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Box(modifier = Modifier.weight(1f)) {
-                    UnitButton(
+                    MeasureButton(
                         label = unitName(fromUnit),
                         caption = strings.converterFrom,
                         onClick = { fromMenu = true },
@@ -227,7 +227,7 @@ fun ConverterScreen(
                     },
                 )
                 Box(modifier = Modifier.weight(1f)) {
-                    UnitButton(
+                    MeasureButton(
                         label = unitName(toUnit),
                         caption = strings.converterTo,
                         onClick = { toMenu = true },
@@ -289,7 +289,7 @@ fun ConverterScreen(
 }
 
 @Composable
-private fun UnitButton(label: String, caption: String, onClick: () -> Unit) {
+private fun MeasureButton(label: String, caption: String, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
