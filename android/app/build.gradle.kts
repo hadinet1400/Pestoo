@@ -6,18 +6,18 @@ plugins {
 // Every CI run produces a higher versionCode, so installing a new APK updates
 // the previous one instead of being refused as a downgrade.
 val ciVersionCode: Int = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-val appVersionName = "1.2.0"
+val appVersionName = "2.0.0"
 
 // CI passes secrets as empty strings when they are not set; treat blank as
 // absent so the committed fallback key is still usable.
 fun envOrNull(name: String): String? = System.getenv(name)?.takeIf { it.isNotBlank() }
 
 android {
-    namespace = "ir.pestoo.vault"
+    namespace = "ir.pestoo.myket"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "ir.pestoo.vault"
+        applicationId = "ir.pestoo.myket"
         minSdk = 26
         targetSdk = 34
         versionCode = ciVersionCode

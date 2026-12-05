@@ -3,4 +3,4 @@
 -dontwarn org.jetbrains.annotations.**
 
 # The vault stores plain data classes; keep their names stable for JSON round-trips.
--keep class ir.pestoo.vault.data.** { *; }
+-keep class ir.pestoo.myket.data.** { *; }

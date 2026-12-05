@@ -19,7 +19,7 @@ https://github.com/hadinet1400/Pestoo/releases/latest
 | `pestoo-myket-v<N>.apk` | نسخهٔ مایکت (flavor `myket`) |
 | `pestoo-v<N>.apk` | نسخهٔ عمومی (flavor `generic`) |
 
-نسخه: `1.2.0` — شناسهٔ بسته برای هر دو یکی است تا کاربر با نصب نسخهٔ جدید داده‌هایش را حفظ کند.
+نسخه: `2.0.0` — شناسهٔ بسته `ir.pestoo.myket` برای هر دو یکی است تا کاربر با نصب نسخهٔ جدید داده‌هایش را حفظ کند.
 
 - اندروید ۸.۰ (API 26) یا بالاتر
 - `versionCode` از شمارهٔ اجرای CI می‌آید، پس هر نسخهٔ جدید روی نسخهٔ قبلی **به‌روزرسانی** می‌شود
@@ -51,7 +51,7 @@ https://github.com/hadinet1400/Pestoo/releases/latest
 
 ```
 android/                     اپ اندروید (Kotlin + Jetpack Compose)
-  app/src/main/java/ir/pestoo/vault/
+  app/src/main/java/ir/pestoo/myket/
     crypto/                  PBKDF2-SHA512، AES-256-GCM، پاکت کلید
     data/                    مدل، جست‌وجوی فارسی، درخت پوشه، مخزن روی دیسک
     i18n/                    دیکشنری تایپ‌شدهٔ فارسی و انگلیسی

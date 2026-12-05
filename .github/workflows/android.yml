@@ -150,7 +150,7 @@ jobs:
           name: Pestoo test build
           body: |
             Signed Myket build from the latest commit on main.
-            Version code ${{ github.run_number }}, version 1.2.0.
+            Version code ${{ github.run_number }}, version 2.0.0.
             Android 8.0 (API 26) or newer. Install over a previous build to
             update in place; vault contents are kept.
           prerelease: true
