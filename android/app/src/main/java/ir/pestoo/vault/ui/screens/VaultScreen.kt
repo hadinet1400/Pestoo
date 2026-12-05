@@ -737,7 +737,6 @@ private fun FolderCard(folder: VaultFolder, onClick: () -> Unit) {
     }
 }
 
-@Composable
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun FileRow(
@@ -1004,7 +1003,6 @@ private fun DetailLine(label: String, value: String) {
 }
 
 /** Grid cell with a real decrypted thumbnail for images and videos. */
-@Composable
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun FileTile(
