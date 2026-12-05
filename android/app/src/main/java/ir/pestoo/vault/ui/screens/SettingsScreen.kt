@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,6 +73,16 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
     var guidanceFor by remember { mutableStateOf<DisguiseType?>(null) }
     var passcodeError by remember { mutableStateOf<String?>(null) }
     var customIconOpen by remember { mutableStateOf(false) }
+    var screenshotSheet by remember { mutableStateOf(false) }
+
+    // The window is capped, so the remaining time must tick down while the
+    // settings screen stays open.
+    LaunchedEffect(vm.screenshotsAllowed) {
+        while (vm.screenshotsAllowed) {
+            vm.refreshScreenshotsRemaining()
+            kotlinx.coroutines.delay(30_000)
+        }
+    }
 
     if (panel == Panel.PRIVACY) {
         PrivacyScreen(onBack = { panel = Panel.MAIN })
@@ -247,8 +258,24 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
                 SettingsLink(strings.recoveryTitle) { recoverySheet = true }
                 SettingsLink(strings.disguise) { disguiseSheet = true }
                 SettingsLink(strings.customIcon) { customIconOpen = true }
+                SettingsLink(
+                    if (vm.screenshotsAllowed) {
+                        "${strings.screenshotAccess} · ${strings.screenshotActive}"
+                    } else {
+                        strings.screenshotAccess
+                    },
+                ) { screenshotSheet = true }
                 SettingsLink(strings.privacy) { panel = Panel.PRIVACY }
                 SettingsLink(strings.about) { panel = Panel.ABOUT }
+            }
+
+            if (vm.screenshotsAllowed) {
+                NoticeBox(
+                    strings.screenshotActiveBody(
+                        vm.screenshotsRemainingMinutes.coerceAtLeast(1).toInt(),
+                    ),
+                    warning = true,
+                )
             }
 
             SecondaryButton(text = strings.lockNow, onClick = { vm.lock() })
@@ -316,6 +343,28 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
             current = vm.recoveryCode.ifEmpty { null },
             onDismiss = { recoverySheet = false },
             onRotate = { passcode -> vm.rotateRecoveryCode(passcode) },
+        )
+    }
+
+    if (screenshotSheet) {
+        ConfirmPasscodeSheet(
+            method = vm.lockMethod,
+            title = strings.screenshotAccess,
+            message = if (vm.screenshotsAllowed) {
+                strings.screenshotTurnOffBody
+            } else {
+                strings.screenshotTurnOnBody
+            },
+            onDismiss = { screenshotSheet = false },
+            onVerify = { candidate, result -> vm.verifyPasscode(candidate, result) },
+            onConfirmed = {
+                screenshotSheet = false
+                val allow = !vm.screenshotsAllowed
+                vm.updateScreenshotsAllowed(allow)
+                vm.showMessage(
+                    if (allow) strings.screenshotOn else strings.screenshotOff,
+                )
+            },
         )
     }
 

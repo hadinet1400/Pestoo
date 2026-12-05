@@ -638,3 +638,81 @@ fun RecoveryCodeSheet(
         TextButtonRow(text = strings.cancel, onClick = onDismiss)
     }
 }
+
+/**
+ * Asks for the current secret before a sensitive switch is flipped.
+ *
+ * Used by the screenshot allowance, which has to be unlocked by the owner and
+ * never by whoever happens to be holding the phone.
+ */
+@Composable
+fun ConfirmPasscodeSheet(
+    method: LockMethod,
+    title: String,
+    message: String,
+    onDismiss: () -> Unit,
+    onVerify: (String, (Boolean) -> Unit) -> Unit,
+    onConfirmed: () -> Unit,
+) {
+    val strings = LocalStrings.current
+    val isPattern = method == LockMethod.PATTERN
+    val minLength = if (isPattern) MIN_PATTERN else MIN_PIN
+
+    var secret by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var checking by remember { mutableStateOf(false) }
+
+    ir.pestoo.vault.ui.ModalSheet(onDismiss = onDismiss) {
+        ir.pestoo.vault.ui.SheetHandle()
+        Text(title, style = MaterialTheme.typography.headlineSmall)
+        NoticeBox(message)
+
+        Text(
+            text = strings.currentPasscodeLabel,
+            style = MaterialTheme.typography.titleMedium,
+        )
+
+        if (isPattern) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PatternLock(onComplete = { drawn -> secret = drawn })
+                Text(
+                    text = if (secret.isEmpty()) strings.patternHint else "•".repeat(secret.length),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (secret.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant
+                    else MaterialTheme.colorScheme.primary,
+                )
+            }
+        } else {
+            PinEntry(
+                value = secret,
+                onDigit = { if (secret.length < 12) secret = secret + it },
+                onBackspace = { if (secret.isNotEmpty()) secret = secret.dropLast(1) },
+            )
+        }
+
+        error?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+
+        PrimaryButton(
+            text = if (checking) strings.checking else strings.next,
+            enabled = !checking && secret.length >= minLength,
+            onClick = {
+                checking = true
+                error = null
+                onVerify(secret) { ok ->
+                    checking = false
+                    if (ok) onConfirmed() else {
+                        error = strings.passcodeWrongCurrent
+                        secret = ""
+                    }
+                }
+            },
+        )
+        TextButtonRow(text = strings.cancel, onClick = onDismiss)
+    }
+}

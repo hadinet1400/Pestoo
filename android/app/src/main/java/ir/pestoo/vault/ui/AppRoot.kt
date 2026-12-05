@@ -107,11 +107,14 @@ fun AppRoot(vm: VaultViewModel) {
     }
 
     // Hide the vault from the recents thumbnail while it is open. The cover
-    // screens stay visible, so the disguise is not given away.
+    // screens stay visible, so the disguise is not given away. The owner can
+    // lift this briefly to capture store screenshots; the window is capped by
+    // LockPrefs, so it can never be left open by accident.
     val activity = context as? android.app.Activity
-    LaunchedEffect(vm.stage) {
+    LaunchedEffect(vm.stage, vm.screenshotsAllowed) {
         val window = activity?.window ?: return@LaunchedEffect
-        val hide = vm.stage == Stage.Vault || vm.stage == Stage.Settings
+        val hide = (vm.stage == Stage.Vault || vm.stage == Stage.Settings) &&
+            !vm.screenshotsAllowed
         if (hide) {
             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         } else {

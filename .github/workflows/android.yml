@@ -14,6 +14,13 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Job-level so the build steps and the step conditions can both see them;
+    # the secrets context itself is not readable from a step `if`.
+    env:
+      PESTOO_KEYSTORE_BASE64: ${{ secrets.PESTOO_KEYSTORE_BASE64 }}
+      PESTOO_STORE_PASSWORD: ${{ secrets.PESTOO_STORE_PASSWORD }}
+      PESTOO_KEY_PASSWORD: ${{ secrets.PESTOO_KEY_PASSWORD }}
+      PESTOO_KEY_ALIAS: ${{ secrets.PESTOO_KEY_ALIAS }}
     defaults:
       run:
         working-directory: android
@@ -34,9 +41,15 @@ jobs:
           gradle-version: '8.7'
 
       # The update-in-place requirement means every build must be signed with
-      # the same key. The key is generated once and committed, so later runs
-      # reuse it. It is a TEST key: replace it before publishing to Myket and
-      # keep the real one private.
+      # the same key. A real store key can be supplied through repository
+      # secrets; the committed test key is only a fallback for smoke builds.
+      - name: Install store signing key
+        if: env.PESTOO_KEYSTORE_BASE64 != ''
+        working-directory: ${{ github.workspace }}
+        run: |
+          mkdir -p android/signing
+          printf '%s' "$PESTOO_KEYSTORE_BASE64" | base64 -d > android/signing/pestoo-release.jks
+
       - name: Ensure signing key
         working-directory: ${{ github.workspace }}
         run: |
@@ -137,7 +150,7 @@ jobs:
           name: Pestoo test build
           body: |
             Signed Myket build from the latest commit on main.
-            Version code ${{ github.run_number }}, version 1.1.0.
+            Version code ${{ github.run_number }}, version 1.2.0.
             Android 8.0 (API 26) or newer. Install over a previous build to
             update in place; vault contents are kept.
           prerelease: true

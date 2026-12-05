@@ -124,6 +124,13 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     var autoLockDelay by mutableStateOf(AutoLockDelay.IMMEDIATE)
         private set
 
+    /** True only while the user has lifted FLAG_SECURE for store screenshots. */
+    var screenshotsAllowed by mutableStateOf(false)
+        private set
+
+    var screenshotsRemainingMinutes by mutableStateOf(0L)
+        private set
+
     init {
         viewModelScope.launch {
             lockMethod = prefs.lockMethod
@@ -132,6 +139,11 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             disguiseEnabled = prefs.disguiseEnabled && prefs.disguiseCode.length >= 4
             disguiseCode = prefs.disguiseCode
             autoLockDelay = prefs.autoLockDelay
+            // A window that ran out while the app was closed must not reopen
+            // itself; the allowance never survives longer than its window.
+            prefs.expireScreenshots()
+            screenshotsAllowed = prefs.screenshotsAllowed
+            screenshotsRemainingMinutes = prefs.screenshotsRemainingMillis / 60_000L
             // Keep the launcher entry in sync with stored settings on every start.
             runCatching { LauncherIcons.apply(application, disguiseType, disguiseEnabled) }
             // A vault is only usable when both keys and metadata exist. An
@@ -325,6 +337,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
      * whole problem this fixes. The default delay is now zero.
      */
     fun onReturnForeground() {
+        // Close the screenshot window as soon as it runs out, even if the
+        // settings screen is not open to notice it.
+        if (prefs.expireScreenshots()) {
+            screenshotsAllowed = false
+            screenshotsRemainingMinutes = 0L
+        }
         checkIncomingPackage()
         val hiddenAt = backgroundedAt ?: return
         backgroundedAt = null
@@ -343,6 +361,26 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun updateAutoLockDelay(delay: AutoLockDelay) {
         autoLockDelay = delay
         prefs.autoLockDelay = delay
+    }
+
+    /**
+     * Turns the screenshot allowance on or off. The caller must verify the
+     * passcode first: this is the only switch that lets other apps capture the
+     * vault, so it is treated like changing the passcode, not like a setting.
+     */
+    fun updateScreenshotsAllowed(allow: Boolean) {
+        prefs.screenshotsAllowed = allow
+        screenshotsAllowed = allow
+        refreshScreenshotsRemaining()
+    }
+
+    fun refreshScreenshotsRemaining() {
+        if (prefs.expireScreenshots()) {
+            screenshotsAllowed = false
+            screenshotsRemainingMinutes = 0L
+            return
+        }
+        screenshotsRemainingMinutes = prefs.screenshotsRemainingMillis / 60_000L
     }
 
     // ---------------------------------------------------------------- setup

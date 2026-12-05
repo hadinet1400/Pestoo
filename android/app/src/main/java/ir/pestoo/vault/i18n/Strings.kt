@@ -199,6 +199,13 @@ interface Strings {
     val customIconNameOnly: String
     val customIconHideMain: String
     val customIconHideMainHint: String
+    val screenshotAccess: String
+    val screenshotActive: String
+    val screenshotActiveBody: (Int) -> String
+    val screenshotTurnOnBody: String
+    val screenshotTurnOffBody: String
+    val screenshotOn: String
+    val screenshotOff: String
     val guideTitle: String
     val guideNote: String
     val guideCalcSteps: String
@@ -479,7 +486,7 @@ object Fa : Strings {
         "اگر این سیاست تغییر کند، نسخهٔ جدید همراه به‌روزرسانی برنامه منتشر می‌شود و تاریخ بالای صفحه عوض می‌شود. چون داده‌ای جمع نمی‌کنیم، تغییر هم چیزی برای از دست دادن ندارد."
 
     override val privacyDataBody =
-        "هیچ. پستو نه حساب کاربری می‌سازد، نه فایل را تحلیل می‌کند، نه آماری می‌فرستد. فایل‌ها فقط روی همین گوشی و به‌صورت رمزشده ذخیره می‌شوند."
+        "هیچ. پستو نه حساب کاربری می‌سازد، نه فایل را تحلیل می‌کند، نه آماری می‌فرستد. فایل‌ها فقط روی همین گوشی و به‌صورت رمزشده ذخیره می‌شوند.\n\nپستو جلوی عکس‌گرفتن و ضبط صفحه را می‌گیرد. تنها راه بازکردن موقت آن، دکمهٔ «اجازهٔ عکس صفحه» در تنظیمات است که با رمز ورود تأیید می‌شود و پس از ۱۰ دقیقه خودش خاموش می‌شود."
     override val privacySectionPerms = "دسترسی‌هایی که می‌گیریم"
     override val privacyPermsBody =
         "انتخاب فایل از پنجرهٔ خود اندروید (بدون دسترسی به کل حافظه)، اثر انگشت، و مجوز دوربین که فقط برای روشن‌کردن چراغ فلاش در ظاهر استتار «چراغ‌قوه» لازم است. پستو هرگز دوربین را باز نمی‌کند و عکسی نمی‌گیرد. برنامه مجوز اینترنت، مخاطبین یا موقعیت ندارد."
@@ -548,6 +555,17 @@ object Fa : Strings {
     override val customIconHideMain = "پنهان‌کردن آیکون اصلی"
     override val customIconHideMainHint =
         "اگر روشن باشد، فقط آیکون دلخواه روی صفحه می‌ماند. مطمئن شو آیکون ساخته شده، وگرنه برنامه را از تنظیمات گوشی باز کن."
+    override val screenshotAccess = "اجازهٔ عکس صفحه"
+    override val screenshotActive = "فعال است"
+    override val screenshotActiveBody: (Int) -> String = { minutes ->
+        "عکس گرفتن از برنامه $minutes دقیقهٔ دیگر خودکار بسته می‌شود. تا آن موقع محتوای مخزن هم قابل عکس‌برداری است، پس عکس‌ها را همین حالا بگیر."
+    }
+    override val screenshotTurnOnBody =
+        "برای گذاشتن عکس در مایکت باید بتوانی از صفحهٔ برنامه عکس بگیری. پستو معمولاً جلوی عکس و ضبط صفحه را می‌گیرد. با روشن‌کردن این گزینه، ۱۰ دقیقه می‌توانی عکس بگیری و بعد خودکار خاموش می‌شود تا محتوای مخزن لو نرود."
+    override val screenshotTurnOffBody =
+        "با خاموش‌کردن این گزینه، عکس‌برداری و ضبط صفحه از پستو دوباره بسته می‌شود."
+    override val screenshotOn = "عکس‌برداری از برنامه تا ۱۰ دقیقه آزاد شد."
+    override val screenshotOff = "عکس‌برداری از برنامه بسته شد."
     override val guideTitle = "چطور وارد مخزن شوی؟"
     override val guideNote = "این راهنما فقط یک بار نشان داده می‌شود. رمز ورودت را جدا نگه دار."
     override val guideCalcSteps =
@@ -835,7 +853,7 @@ object En : Strings {
         "If this policy changes, the new version ships with an app update and the date above changes. Since we collect no data, there is nothing to lose either way."
 
     override val privacyDataBody =
-        "None. Pestoo creates no account, analyses no files and sends no analytics. Files are stored only on this phone, encrypted."
+        "None. Pestoo creates no account, analyses no files and sends no analytics. Files are stored only on this phone, encrypted.\n\nPestoo blocks screenshots and screen recording. The only way to lift that briefly is the \"Allow screenshots\" button in Settings, which asks for your passcode and switches itself off after 10 minutes."
     override val privacySectionPerms = "Permissions we request"
     override val privacyPermsBody =
         "Picking files through Android's own picker (no access to all storage), fingerprint, and the camera permission, which is needed only to drive the flash LED in the flashlight cover screen. Pestoo never opens the camera and never takes a picture. The app has no internet, contacts or location permission."
@@ -904,6 +922,17 @@ object En : Strings {
     override val customIconHideMain = "Hide the main icon"
     override val customIconHideMainHint =
         "When on, only the custom icon remains. Make sure it was created first, otherwise open the app from system settings."
+    override val screenshotAccess = "Allow screenshots"
+    override val screenshotActive = "On"
+    override val screenshotActiveBody: (Int) -> String = { minutes ->
+        "Screenshots stay allowed for $minutes more minutes, then switch off automatically. The vault contents can be captured during that time, so take the photos now."
+    }
+    override val screenshotTurnOnBody =
+        "Myket needs screenshots of the app, but Pestoo normally blocks screenshots and screen recording. Turning this on allows them for 10 minutes; then it switches itself off so the vault is never left exposed."
+    override val screenshotTurnOffBody =
+        "Turning this off blocks screenshots and screen recording of Pestoo again."
+    override val screenshotOn = "Screenshots are allowed for the next 10 minutes."
+    override val screenshotOff = "Screenshots are blocked again."
     override val guideTitle = "How to open the vault"
     override val guideNote = "This guide is shown once. Keep your passcode somewhere separate."
     override val guideCalcSteps =

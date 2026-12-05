@@ -74,6 +74,37 @@ class LockPrefs(context: Context) {
         }.getOrDefault(AutoLockDelay.IMMEDIATE)
         set(value) = prefs.edit().putString(KEY_AUTO_LOCK, value.name).apply()
 
+    /**
+     * Screenshot allowance, used only to capture store screenshots.
+     *
+     * While it is on, FLAG_SECURE is lifted so the app can be captured by the
+     * screenshot tool. It is deliberately temporary: the vault is visible to
+     * any screen recorder during that time, so it switches itself off after
+     * [SCREENSHOT_WINDOW_MILLIS].
+     */
+    var screenshotsAllowed: Boolean
+        get() = prefs.getBoolean(KEY_SCREENSHOTS, false)
+        set(value) = prefs.edit()
+            .putBoolean(KEY_SCREENSHOTS, value)
+            .putLong(KEY_SCREENSHOTS_AT, if (value) System.currentTimeMillis() else 0L)
+            .apply()
+
+    val screenshotsRemainingMillis: Long
+        get() {
+            if (!screenshotsAllowed) return 0L
+            val allowedAt = prefs.getLong(KEY_SCREENSHOTS_AT, 0L)
+            return (allowedAt + SCREENSHOT_WINDOW_MILLIS - System.currentTimeMillis())
+                .coerceAtLeast(0L)
+        }
+
+    /** Turns the allowance off once its window has passed; true when it did. */
+    fun expireScreenshots(): Boolean {
+        if (!screenshotsAllowed) return false
+        if (screenshotsRemainingMillis > 0L) return false
+        screenshotsAllowed = false
+        return true
+    }
+
     fun clear() {
         prefs.edit().clear().apply()
     }
@@ -85,5 +116,8 @@ class LockPrefs(context: Context) {
         const val KEY_DISGUISE_CODE = "disguise.code"
         const val KEY_DISGUISE_TYPE = "disguise.type"
         const val KEY_AUTO_LOCK = "lock.auto.delay"
+        const val KEY_SCREENSHOTS = "lock.screenshots"
+        const val KEY_SCREENSHOTS_AT = "lock.screenshots.at"
+        const val SCREENSHOT_WINDOW_MILLIS = 10 * 60 * 1000L
     }
 }

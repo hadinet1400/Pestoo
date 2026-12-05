@@ -6,7 +6,11 @@ plugins {
 // Every CI run produces a higher versionCode, so installing a new APK updates
 // the previous one instead of being refused as a downgrade.
 val ciVersionCode: Int = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-val appVersionName = "1.1.0"
+val appVersionName = "1.2.0"
+
+// CI passes secrets as empty strings when they are not set; treat blank as
+// absent so the committed fallback key is still usable.
+fun envOrNull(name: String): String? = System.getenv(name)?.takeIf { it.isNotBlank() }
 
 android {
     namespace = "ir.pestoo.vault"
@@ -37,19 +41,19 @@ android {
 
     signingConfigs {
         create("release") {
-            // Prefer a real store key when the environment provides one; the
-            // committed test key is only a fallback for CI smoke builds.
+            // A real store key comes from the environment; the committed test
+            // key is only a fallback so CI smoke builds still run.
             val storeFileRef = rootProject.file(
-                System.getenv("PESTOO_KEYSTORE") ?: "signing/pestoo-release.jks",
+                envOrNull("PESTOO_KEYSTORE") ?: "signing/pestoo-release.jks",
             )
             if (storeFileRef.exists()) {
                 storeFile = storeFileRef
-                storePassword = System.getenv("PESTOO_STORE_PASSWORD") ?: "pestoo-test-store"
-                keyAlias = System.getenv("PESTOO_KEY_ALIAS") ?: "ir.pestoo.mayket"
+                storePassword = envOrNull("PESTOO_STORE_PASSWORD") ?: "pestoo-test-store"
+                keyAlias = envOrNull("PESTOO_KEY_ALIAS") ?: "ir.pestoo.mayket"
                 // PKCS12 (the keytool default) ignores -keypass and protects
                 // the key with the store password, so both must match here.
-                keyPassword = System.getenv("PESTOO_KEY_PASSWORD")
-                    ?: System.getenv("PESTOO_STORE_PASSWORD")
+                keyPassword = envOrNull("PESTOO_KEY_PASSWORD")
+                    ?: envOrNull("PESTOO_STORE_PASSWORD")
                     ?: "pestoo-test-store"
             }
         }
