@@ -31,6 +31,7 @@ import ir.pestoo.vault.ui.LocalStrings
 import ir.pestoo.vault.ui.SectionCard
 import ir.pestoo.vault.ui.TopBar
 import ir.pestoo.vault.ui.PrimaryButton
+import ir.pestoo.vault.ui.SecondaryButton
 import androidx.compose.ui.platform.LocalContext
 
 /**
@@ -156,8 +157,17 @@ fun AboutScreen(onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Text(
+                strings.supportEmailBody,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             PrimaryButton(
-                text = strings.supportEitaa,
+                text = strings.supportEmail,
+                onClick = { openEmail(context, strings.appName) },
+            )
+            SecondaryButton(
+                text = strings.supportChannel,
                 onClick = { openEitaa(context) },
             )
 
@@ -204,7 +214,11 @@ fun PrivacyScreen(onBack: () -> Unit) {
             PrivacySection(strings.privacySectionChanges, strings.privacyChangesBody)
             PrivacySection(strings.privacySectionContact, strings.privacyContactBody)
             PrimaryButton(
-                text = strings.supportEitaa,
+                text = strings.supportEmail,
+                onClick = { openEmail(context, strings.appName) },
+            )
+            SecondaryButton(
+                text = strings.supportChannel,
                 onClick = { openEitaa(context) },
             )
 
@@ -218,9 +232,30 @@ fun PrivacyScreen(onBack: () -> Unit) {
     }
 }
 
+/** Opens the user's mail app addressed to the support inbox. */
+private fun openEmail(context: android.content.Context, appName: String) {
+    val intent = android.content.Intent(android.content.Intent.ACTION_SENDTO).apply {
+        data = android.net.Uri.parse("mailto:$SUPPORT_EMAIL")
+        putExtra(android.content.Intent.EXTRA_SUBJECT, "$appName — پشتیبانی")
+    }
+    runCatching { context.startActivity(intent) }
+        .onFailure {
+            // No mail app installed: copy the address instead of failing silently.
+            val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+            clipboard?.setPrimaryClip(
+                android.content.ClipData.newPlainText("email", SUPPORT_EMAIL),
+            )
+            android.widget.Toast.makeText(
+                context,
+                SUPPORT_EMAIL,
+                android.widget.Toast.LENGTH_LONG,
+            ).show()
+        }
+}
+
 /** Opens the support channel in Eitaa, falling back to the browser. */
 private fun openEitaa(context: android.content.Context) {
-    val url = "https://eitaa.com/majaziwc"
+    val url = EITAA_URL
     val inApp = android.content.Intent(
         android.content.Intent.ACTION_VIEW,
         android.net.Uri.parse(url),
@@ -250,3 +285,6 @@ private fun PrivacySection(title: String, body: String) {
         )
     }
 }
+
+private const val SUPPORT_EMAIL = "mihanp20@gmail.com"
+private const val EITAA_URL = "https://eitaa.com/majaziwc"

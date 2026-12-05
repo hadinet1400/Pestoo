@@ -162,7 +162,7 @@ fun VaultScreen(
     // confirmation dialog silently never appear.
     val deleteRequest = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult(),
-    ) { }
+    ) { vm.endExternalIntent() }
 
     fun requestOriginalDelete(uris: List<Uri>) {
         if (uris.isEmpty()) return
@@ -183,6 +183,7 @@ fun VaultScreen(
         runCatching {
             val pending: IntentSender =
                 MediaStore.createDeleteRequest(context.contentResolver, mediaUris).intentSender
+            vm.beginExternalIntent()
             deleteRequest.launch(IntentSenderRequest.Builder(pending).build())
         }.onFailure {
             vm.showMessage(strings.deleteOriginalFailed)
@@ -192,6 +193,7 @@ fun VaultScreen(
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments(),
     ) { uris ->
+        vm.endExternalIntent()
         vm.addFiles(uris) { imported ->
             if (deleteOriginals) requestOriginalDelete(imported)
         }
@@ -202,6 +204,7 @@ fun VaultScreen(
     val packagePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
+        vm.endExternalIntent()
         if (uri != null) {
             pendingImportUri = uri
             importOpen = true
@@ -483,7 +486,10 @@ fun VaultScreen(
                     .padding(20.dp)
                     .size(58.dp)
                     .clip(CircleShape)
-                    .clickable { picker.launch(arrayOf("*/*")) },
+                    .clickable {
+                        vm.beginExternalIntent()
+                        picker.launch(arrayOf("*/*"))
+                    },
             ) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Add, contentDescription = strings.addFiles)
@@ -571,6 +577,7 @@ fun VaultScreen(
                 },
                 onReceive = {
                     moreOpen = false
+                    vm.beginExternalIntent()
                     packagePicker.launch(arrayOf("*/*"))
                 },
                 onFilter = {
@@ -932,6 +939,7 @@ private fun FileDetailSheet(
                                 setDataAndType(uri, file.mime)
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             }
+                            vm.beginExternalIntent()
                             context.startActivity(Intent.createChooser(intent, null))
                         }
                     }
@@ -1141,6 +1149,7 @@ private fun TransferSheet(
                                 putExtra(Intent.EXTRA_STREAM, uri)
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             }
+                            vm.beginExternalIntent()
                             context.startActivity(Intent.createChooser(intent, strings.transferSharedNote))
                             onDismiss()
                         }.onFailure { error = strings.transferFailed }

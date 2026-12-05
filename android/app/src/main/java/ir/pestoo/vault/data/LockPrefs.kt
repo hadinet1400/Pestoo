@@ -13,6 +13,18 @@ import android.content.Context
  */
 enum class LockMethod { PIN, PATTERN }
 
+/**
+ * How long the vault may stay unlocked after the app leaves the foreground.
+ *
+ * IMMEDIATE is the default because a vault that can be reopened from recents
+ * without a passcode is not a vault.
+ */
+enum class AutoLockDelay(val millis: Long) {
+    IMMEDIATE(0L),
+    THIRTY_SECONDS(30_000L),
+    ONE_MINUTE(60_000L),
+}
+
 enum class DisguiseType(val labelFa: String, val labelEn: String) {
     CALCULATOR("ماشین‌حساب", "Calculator"),
     CALENDAR("تقویم", "Calendar"),
@@ -52,6 +64,12 @@ class LockPrefs(context: Context) {
         get() = prefs.getString(KEY_DISGUISE_CODE, "") ?: ""
         set(value) = prefs.edit().putString(KEY_DISGUISE_CODE, value).apply()
 
+    var autoLockDelay: AutoLockDelay
+        get() = runCatching {
+            AutoLockDelay.valueOf(prefs.getString(KEY_AUTO_LOCK, null) ?: "")
+        }.getOrDefault(AutoLockDelay.IMMEDIATE)
+        set(value) = prefs.edit().putString(KEY_AUTO_LOCK, value.name).apply()
+
     fun clear() {
         prefs.edit().clear().apply()
     }
@@ -62,5 +80,6 @@ class LockPrefs(context: Context) {
         const val KEY_DISGUISE_ON = "disguise.on"
         const val KEY_DISGUISE_CODE = "disguise.code"
         const val KEY_DISGUISE_TYPE = "disguise.type"
+        const val KEY_AUTO_LOCK = "lock.auto.delay"
     }
 }

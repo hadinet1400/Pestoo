@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import ir.pestoo.vault.crypto.BiometricGate
 import ir.pestoo.vault.data.DisguiseType
 import ir.pestoo.vault.data.FileKind
+import ir.pestoo.vault.data.AutoLockDelay
 import ir.pestoo.vault.data.LauncherIcons
 import ir.pestoo.vault.data.LockMethod
 import ir.pestoo.vault.data.LockPrefs
@@ -113,6 +114,16 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     private var backgroundedAt: Long? = null
 
+    /**
+     * True while we have deliberately handed control to another app (file
+     * picker, share sheet, viewer). Returning from that must not lock, or the
+     * user would lose the very flow they started.
+     */
+    private var externalIntentInProgress = false
+
+    var autoLockDelay by mutableStateOf(AutoLockDelay.IMMEDIATE)
+        private set
+
     init {
         viewModelScope.launch {
             lockMethod = prefs.lockMethod
@@ -120,6 +131,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             disguiseType = prefs.disguiseType
             disguiseEnabled = prefs.disguiseEnabled && prefs.disguiseCode.length >= 4
             disguiseCode = prefs.disguiseCode
+            autoLockDelay = prefs.autoLockDelay
             // Keep the launcher entry in sync with stored settings on every start.
             runCatching { LauncherIcons.apply(application, disguiseType, disguiseEnabled) }
             // A vault is only usable when both keys and metadata exist. An
@@ -285,19 +297,52 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Called before starting any external activity (picker, share sheet,
+     * "open with", the OS delete dialog).
+     */
+    fun beginExternalIntent() {
+        externalIntentInProgress = true
+    }
+
+    /** Called when the external activity result comes back, whatever it was. */
+    fun endExternalIntent() {
+        externalIntentInProgress = false
+        // Returning from another app must not count as a background trip.
+        backgroundedAt = null
+    }
+
     fun onEnterBackground() {
         backgroundedAt = System.currentTimeMillis()
     }
 
+    /**
+     * Locks on return unless the delay has not elapsed or we left the app on
+     * purpose for a picker or share sheet.
+     *
+     * The old version compared against a fixed 60 seconds, so reopening from
+     * recents within a minute showed the vault with no passcode — which is the
+     * whole problem this fixes. The default delay is now zero.
+     */
     fun onReturnForeground() {
         checkIncomingPackage()
         val hiddenAt = backgroundedAt ?: return
         backgroundedAt = null
-        if (System.currentTimeMillis() - hiddenAt > AUTO_LOCK_MS &&
-            (stage == Stage.Vault || stage == Stage.Settings)
-        ) {
+        if (externalIntentInProgress) return
+        if (stage != Stage.Vault && stage != Stage.Settings) return
+        if (System.currentTimeMillis() - hiddenAt >= autoLockDelay.millis) {
             lock()
         }
+    }
+
+    /** Immediate lock, used when the screen turns off or the task is removed. */
+    fun lockNow() {
+        if (stage == Stage.Vault || stage == Stage.Settings) lock()
+    }
+
+    fun setAutoLockDelay(delay: AutoLockDelay) {
+        autoLockDelay = delay
+        prefs.autoLockDelay = delay
     }
 
     // ---------------------------------------------------------------- setup
@@ -660,7 +705,6 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private companion object {
-        const val AUTO_LOCK_MS = 60_000L
         const val THUMB_PX = 220
     }
 }

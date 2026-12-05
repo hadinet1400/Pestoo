@@ -111,6 +111,14 @@ interface Strings {
     // --- about & privacy (store ready) ---
     val aboutDev: String
     val supportTitle: String
+    val autoLockDelay: String
+    val autoLockImmediate: String
+    val autoLock30: String
+    val autoLock60: String
+    val autoLockHint: String
+    val supportEmail: String
+    val supportEmailBody: String
+    val supportChannel: String
     val supportBody: String
     val supportEitaa: String
     val setupFailed: String
@@ -389,6 +397,17 @@ object Fa : Strings {
     override val buildLabel = "ساخت"
     override val aboutDev = "سازنده"
     override val supportTitle = "تماس و پشتیبانی"
+    override val autoLockDelay = "قفل خودکار"
+    override val autoLockImmediate = "فوری"
+    override val autoLock30 = "۳۰ ثانیه"
+    override val autoLock60 = "۱ دقیقه"
+    override val autoLockHint =
+        "پیش‌فرض «فوری» است: به‌محض رفتن برنامه به پس‌زمینه یا خاموش‌شدن صفحه، مخزن قفل می‌شود و برای دیدن دوباره باید رمز بزنی."
+    override val supportEmail = "پشتیبانی با ایمیل"
+    override val supportEmailBody =
+        "می‌توانی مشکل یا پیشنهادت را با ایمیل هم بفرستی. هر پیام خوانده و پاسخ داده می‌شود."
+    override val supportChannel = "کانال ایتا"
+
     override val supportBody =
         "برای پرسش، پیشنهاد یا گزارش مشکل از کانال ایتای پستو پیام بده. پاسخ در همان کانال داده می‌شود."
     override val supportEitaa = "کانال ایتا"
@@ -679,6 +698,17 @@ object En : Strings {
     override val buildLabel = "Build"
     override val aboutDev = "Developer"
     override val supportTitle = "Contact and support"
+    override val autoLockDelay = "Auto-lock"
+    override val autoLockImmediate = "Immediately"
+    override val autoLock30 = "30 seconds"
+    override val autoLock60 = "1 minute"
+    override val autoLockHint =
+        "The default is immediate: as soon as the app goes to the background or the screen turns off, the vault locks and the passcode is required again."
+    override val supportEmail = "Email support"
+    override val supportEmailBody =
+        "You can also send a problem or suggestion by email. Every message is read and answered."
+    override val supportChannel = "Eitaa channel"
+
     override val supportBody =
         "For questions, suggestions or bug reports, message the Pestoo Eitaa channel. Replies are posted there."
     override val supportEitaa = "Eitaa channel"

@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import ir.pestoo.vault.BuildConfig
 import ir.pestoo.vault.crypto.BiometricGate
+import ir.pestoo.vault.data.AutoLockDelay
 import ir.pestoo.vault.data.DisguiseType
 import ir.pestoo.vault.data.LockMethod
 import ir.pestoo.vault.data.formatBytes
@@ -197,6 +198,43 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
                         )
                     }
                 }
+
+                // Auto-lock delay. Immediate is the default and the safe choice.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = strings.autoLockDelay,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            text = strings.autoLockImmediate,
+                            selected = vm.autoLockDelay == AutoLockDelay.IMMEDIATE,
+                            onClick = { vm.setAutoLockDelay(AutoLockDelay.IMMEDIATE) },
+                        )
+                        FilterChip(
+                            text = strings.autoLock30,
+                            selected = vm.autoLockDelay == AutoLockDelay.THIRTY_SECONDS,
+                            onClick = { vm.setAutoLockDelay(AutoLockDelay.THIRTY_SECONDS) },
+                        )
+                        FilterChip(
+                            text = strings.autoLock60,
+                            selected = vm.autoLockDelay == AutoLockDelay.ONE_MINUTE,
+                            onClick = { vm.setAutoLockDelay(AutoLockDelay.ONE_MINUTE) },
+                        )
+                    }
+                }
+                Text(
+                    text = strings.autoLockHint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
 
                 SettingsLink(strings.changePasscode) { passcodeSheet = true }
                 SettingsLink(strings.recoveryTitle) { recoverySheet = true }

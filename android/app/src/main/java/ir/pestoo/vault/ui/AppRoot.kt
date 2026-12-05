@@ -85,6 +85,40 @@ fun AppRoot(vm: VaultViewModel) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    // Lock as soon as the screen turns off, not only when the app is stopped:
+    // pressing the power button leaves the activity merely paused on some
+    // devices, so the vault would still be open when the screen wakes.
+    val screenReceiver = remember {
+        object : android.content.BroadcastReceiver() {
+            override fun onReceive(ctx: android.content.Context?, intent: android.content.Intent?) {
+                if (intent?.action == android.content.Intent.ACTION_SCREEN_OFF) vm.lockNow()
+            }
+        }
+    }
+    DisposableEffect(Unit) {
+        val filter = android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF)
+        androidx.core.content.ContextCompat.registerReceiver(
+            context,
+            screenReceiver,
+            filter,
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        onDispose { runCatching { context.unregisterReceiver(screenReceiver) } }
+    }
+
+    // Hide the vault from the recents thumbnail while it is open. The cover
+    // screens stay visible, so the disguise is not given away.
+    val activity = context as? android.app.Activity
+    LaunchedEffect(vm.stage) {
+        val window = activity?.window ?: return@LaunchedEffect
+        val hide = vm.stage == Stage.Vault || vm.stage == Stage.Settings
+        if (hide) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
     // A toast must not outlive the action that raised it.
     LaunchedEffect(vm.message) {
         if (vm.message != null) {
