@@ -18,7 +18,8 @@ object LauncherIcons {
 
     const val VAULT = "Vault"
 
-    private val ALL = listOf("Vault", "Calculator", "Calendar", "Notes", "Flashlight", "Timer")
+    private val ALL =
+        listOf("Vault", "Calculator", "Calendar", "Notes", "Flashlight", "Timer", "Invisible")
 
     fun aliasFor(type: DisguiseType): String = when (type) {
         DisguiseType.CALCULATOR -> "Calculator"
@@ -26,6 +27,7 @@ object LauncherIcons {
         DisguiseType.NOTES -> "Notes"
         DisguiseType.FLASHLIGHT -> "Flashlight"
         DisguiseType.TIMER -> "Timer"
+        DisguiseType.HIDDEN -> "Invisible"
     }
 
     /** Applies the launcher entry that matches the current disguise state. */

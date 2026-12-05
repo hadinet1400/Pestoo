@@ -97,6 +97,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.Switch
 
 private fun iconFor(kind: FileKind): Int = when (kind) {
     FileKind.IMAGE -> R.drawable.ic_image
@@ -150,6 +152,7 @@ fun VaultScreen(
     var transferFor by remember { mutableStateOf<VaultFile?>(null) }
     var importOpen by remember { mutableStateOf(false) }
     var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
+    var moreOpen by remember { mutableStateOf(false) }
 
     // Deleting the user's own photos must go through the OS dialog. The picked
     // URIs are DocumentsProvider URIs, so they must be mapped back to MediaStore
@@ -268,16 +271,18 @@ fun VaultScreen(
                             vm.scope == Scope.TRASH -> strings.trash
                             vm.favoritesOnly -> strings.favorites
                             breadcrumb.isNotEmpty() -> breadcrumb.last().name
-                            else -> strings.home
+                            else -> strings.appName
                         },
                         style = MaterialTheme.typography.headlineSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = strings.itemsCount(visible.size),
+                        text = "${strings.itemsCount(visible.size)}  ·  " +
+                            formatBytes(visible.sumOf { it.size }, vm.locale == AppLocale.FA),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
                     )
                 }
                 IconButton(onClick = { gridMode = !gridMode }) {
@@ -350,56 +355,39 @@ fun VaultScreen(
 
             Spacer(Modifier.height(10.dp))
 
-            // ---- scope chips only: short and stable ----
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item {
-                    FilterChip(
-                        text = strings.allFiles,
-                        selected = vm.scope == Scope.ACTIVE && !vm.favoritesOnly,
-                        onClick = {
-                            vm.updateScope(Scope.ACTIVE)
-                            if (vm.favoritesOnly) vm.toggleFavorites()
-                        },
-                    )
-                }
-                item {
-                    FilterChip(
-                        text = strings.favorites,
-                        selected = vm.favoritesOnly,
-                        onClick = {
-                            vm.updateScope(Scope.ACTIVE)
-                            vm.toggleFavorites()
-                        },
-                    )
-                }
-                item {
-                    FilterChip(
-                        text = strings.trash,
-                        selected = vm.scope == Scope.TRASH,
-                        onClick = { vm.updateScope(Scope.TRASH) },
-                    )
-                }
-                item {
-                    FilterChip(
-                        text = "+ ${strings.newFolder}",
-                        selected = false,
-                        onClick = { newFolderOpen = true },
-                    )
-                }
-                item {
-                    FilterChip(
-                        text = if (deleteOriginals) "✓ ${strings.moveMode}" else strings.moveMode,
-                        selected = deleteOriginals,
-                        onClick = { deleteOriginals = !deleteOriginals },
-                    )
-                }
-                item {
-                    FilterChip(
-                        text = strings.receiveFile,
-                        selected = false,
-                        onClick = { packagePicker.launch(arrayOf("*/*")) },
-                    )
-                }
+            // ---- three scopes only; every other action lives in the ⋮ menu ----
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilterChip(
+                    text = strings.allFiles,
+                    selected = vm.scope == Scope.ACTIVE && !vm.favoritesOnly,
+                    onClick = {
+                        vm.updateScope(Scope.ACTIVE)
+                        if (vm.favoritesOnly) vm.toggleFavorites()
+                    },
+                )
+                FilterChip(
+                    text = strings.favorites,
+                    selected = vm.favoritesOnly,
+                    onClick = {
+                        vm.updateScope(Scope.ACTIVE)
+                        vm.toggleFavorites()
+                    },
+                )
+                FilterChip(
+                    text = strings.trash,
+                    selected = vm.scope == Scope.TRASH,
+                    onClick = { vm.updateScope(Scope.TRASH) },
+                )
+                Spacer(Modifier.weight(1f))
+                IconSquare(
+                    icon = Icons.Filled.MoreVert,
+                    onClick = { moreOpen = true },
+                    active = deleteOriginals || vm.kinds.isNotEmpty(),
+                )
             }
 
             if (children.isNotEmpty()) {
@@ -543,6 +531,31 @@ fun VaultScreen(
                 folders = vm.folders,
                 onTransfer = { transferFor = file },
                 onDismiss = { detail = null },
+            )
+        }
+
+        if (moreOpen) {
+            MoreActionsSheet(
+                vm = vm,
+                deleteOriginals = deleteOriginals,
+                onToggleMove = { deleteOriginals = !deleteOriginals },
+                onNewFolder = {
+                    moreOpen = false
+                    newFolderOpen = true
+                },
+                onReceive = {
+                    moreOpen = false
+                    packagePicker.launch(arrayOf("*/*"))
+                },
+                onFilter = {
+                    moreOpen = false
+                    filterOpen = true
+                },
+                onSort = {
+                    moreOpen = false
+                    sortOpen = true
+                },
+                onDismiss = { moreOpen = false },
             )
         }
 
@@ -1153,5 +1166,66 @@ private fun ImportSheet(
                 modifier = Modifier.weight(1f),
             )
         }
+    }
+}
+
+/** Everything that is not a scope lives here, so the header stays calm. */
+@Composable
+private fun MoreActionsSheet(
+    vm: VaultViewModel,
+    deleteOriginals: Boolean,
+    onToggleMove: () -> Unit,
+    onNewFolder: () -> Unit,
+    onReceive: () -> Unit,
+    onFilter: () -> Unit,
+    onSort: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val strings = LocalStrings.current
+
+    ModalSheet(onDismiss = onDismiss) {
+        SheetHandle()
+        Text(strings.moreActions, style = MaterialTheme.typography.headlineSmall)
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SecondaryButton(text = strings.newFolder, onClick = onNewFolder)
+            SecondaryButton(text = strings.receiveFile, onClick = onReceive)
+            SecondaryButton(
+                text = "${strings.filters}  (${vm.kinds.size})",
+                onClick = onFilter,
+            )
+            SecondaryButton(
+                text = "${strings.sortBy}  ·  ${when (vm.sort) {
+                    SortKey.NAME -> strings.sortName
+                    SortKey.SIZE -> strings.sortSize
+                    SortKey.DATE -> strings.sortDate
+                }}",
+                onClick = onSort,
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable(onClick = onToggleMove)
+                    .padding(vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(strings.moveMode, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        strings.moveModeHint,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.Switch(
+                    checked = deleteOriginals,
+                    onCheckedChange = { onToggleMove() },
+                )
+            }
+        }
+
+        TextButtonRow(text = strings.cancel, onClick = onDismiss)
     }
 }

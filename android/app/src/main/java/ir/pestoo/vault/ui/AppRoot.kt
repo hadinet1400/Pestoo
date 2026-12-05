@@ -152,6 +152,8 @@ fun AppRoot(vm: VaultViewModel) {
                         type = vm.disguiseType,
                         secretCode = vm.disguiseCode,
                         locale = locale,
+                        showGuide = vm.shouldShowGuide(),
+                        onGuideDismiss = vm::markGuideSeen,
                         onReveal = vm::openLockFromDisguise,
                     )
 

@@ -62,14 +62,21 @@ fun DisguiseScreen(
     type: DisguiseType,
     secretCode: String,
     locale: AppLocale,
+    showGuide: Boolean,
+    onGuideDismiss: () -> Unit,
     onReveal: () -> Unit,
 ) {
-    when (type) {
-        DisguiseType.CALENDAR -> CalendarScreen(secretCode, locale, onReveal)
-        DisguiseType.NOTES -> NotesScreen(secretCode, onReveal)
-        DisguiseType.FLASHLIGHT -> FlashlightScreen(secretCode, onReveal)
-        DisguiseType.TIMER -> TimerScreen(secretCode, onReveal)
-        else -> CalculatorScreen(secretCode = secretCode, onReveal = onReveal)
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+        when (type) {
+            DisguiseType.CALENDAR -> CalendarScreen(secretCode, locale, onReveal)
+            DisguiseType.NOTES -> NotesScreen(secretCode, onReveal)
+            DisguiseType.FLASHLIGHT -> FlashlightScreen(secretCode, onReveal)
+            DisguiseType.TIMER -> TimerScreen(secretCode, onReveal)
+            else -> CalculatorScreen(secretCode = secretCode, onReveal = onReveal)
+        }
+        if (showGuide) {
+            DisguiseGuide(type = type, onDismiss = onGuideDismiss)
+        }
     }
 }
 

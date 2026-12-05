@@ -118,6 +118,21 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- No visible icon: a near-empty launcher entry. -->
+        <activity-alias
+            android:name=".LauncherInvisible"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_invisible"
+            android:roundIcon="@mipmap/ic_invisible"
+            android:label="@string/app_name_invisible">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

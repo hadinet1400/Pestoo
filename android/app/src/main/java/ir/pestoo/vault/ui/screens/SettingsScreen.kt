@@ -46,6 +46,8 @@ import ir.pestoo.vault.ui.SheetHandle
 import ir.pestoo.vault.ui.TextButtonRow
 import ir.pestoo.vault.ui.TopBar
 import ir.pestoo.vault.ui.VaultViewModel
+import androidx.compose.material3.Surface
+import androidx.compose.ui.text.font.FontWeight
 
 private enum class Panel { MAIN, PRIVACY, ABOUT }
 
@@ -63,65 +65,12 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
     var guidanceFor by remember { mutableStateOf<DisguiseType?>(null) }
 
     if (panel == Panel.PRIVACY) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(horizontal = 20.dp),
-        ) {
-            TopBar(title = strings.privacyTitle, onBack = { panel = Panel.MAIN })
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(
-                    strings.privacyIntro,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                NoticeBox(strings.privacyNoNetwork)
-                NoticeBox(strings.privacyNoKey)
-                NoticeBox(strings.privacyNoAds)
-                NoticeBox(strings.privacyMinimalAccess)
-                NoticeBox(strings.privacyDeleteAnytime)
-                NoticeBox(strings.keyStorageBody)
-                Spacer(Modifier.height(24.dp))
-            }
-        }
+        PrivacyScreen(onBack = { panel = Panel.MAIN })
         return
     }
 
     if (panel == Panel.ABOUT) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(horizontal = 20.dp),
-        ) {
-            TopBar(title = strings.aboutTitle, onBack = { panel = Panel.MAIN })
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(strings.appName, style = MaterialTheme.typography.headlineLarge)
-                Text(
-                    strings.appTagline,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(strings.aboutBody, style = MaterialTheme.typography.bodyMedium)
-                SectionCard {
-                    InfoRow(strings.version, BuildConfig.VERSION_NAME)
-                    InfoRow(strings.buildLabel, BuildConfig.VERSION_CODE.toString())
-                    if (BuildConfig.STORE == "myket") {
-                        InfoRow(strings.aboutTitle, "Myket")
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "© 2026 ${strings.appName}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        AboutScreen(onBack = { panel = Panel.MAIN })
         return
     }
 
@@ -340,6 +289,7 @@ private fun DisguiseSheet(
                 DisguiseType.NOTES,
                 DisguiseType.FLASHLIGHT,
                 DisguiseType.TIMER,
+                DisguiseType.HIDDEN,
             ).chunked(3).forEach { rowItems ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     rowItems.forEach { item ->
@@ -364,6 +314,28 @@ private fun DisguiseSheet(
         ) {
             Text(strings.disguise, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             Switch(checked = on, onCheckedChange = { on = it })
+        }
+
+        // Live instructions for whichever cover is selected, so the owner
+        // always knows the exact gesture before saving.
+        if (on) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        strings.guideTitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    GuideStepsText(type)
+                }
+            }
         }
 
         OutlinedTextField(
@@ -395,24 +367,25 @@ private fun DisguiseSheet(
 @Composable
 private fun DisguiseGuidanceDialog(type: DisguiseType, onDismiss: () -> Unit) {
     val strings = LocalStrings.current
-    val how = when (type) {
-        DisguiseType.CALCULATOR -> strings.disguiseHowCalculator
-        DisguiseType.CALENDAR -> strings.disguiseHowCalendar
-        DisguiseType.NOTES -> strings.disguiseHowNotes
-        DisguiseType.FLASHLIGHT -> strings.disguiseHowFlashlight
-        DisguiseType.TIMER -> strings.disguiseHowTimer
-    }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(strings.disguiseActivatedTitle) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(how, style = MaterialTheme.typography.bodyMedium)
+                Text(strings.guideTitle, style = MaterialTheme.typography.titleMedium)
+                GuideStepsText(type)
                 Text(
                     strings.iconChangedNote,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (type == DisguiseType.HIDDEN) {
+                    Text(
+                        strings.hiddenIconBody,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         },
         confirmButton = {

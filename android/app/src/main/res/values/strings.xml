@@ -6,4 +6,5 @@
     <string name="app_name_notes">یادداشت</string>
     <string name="app_name_flashlight">چراغ‌قوه</string>
     <string name="app_name_timer">تایمر</string>
+    <string name="app_name_invisible"> </string>
 </resources>

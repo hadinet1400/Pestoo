@@ -1,17 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Timer: stopwatch with a crown and a hand. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#4A5568"
-        android:pathData="M50,24 L58,24 L58,32 L50,32 Z" />
-    <path android:fillColor="#2D3748"
-        android:pathData="M54,36 m-24,0 a24,24 0 1,0 48,0 a24,24 0 1,0 -48,0" />
+
+    <path android:fillColor="#3B4658"
+        android:pathData="M48,20 h12 a3,3 0 0 1 3,3 v6 h-18 v-6 a3,3 0 0 1 3,-3 z" />
+
+    <path android:fillColor="#2B3547"
+        android:pathData="M54,38 m-26,0 a26,26 0 1,0 52,0 a26,26 0 1,0 -52,0" />
+
     <path android:fillColor="#FFFFFF"
-        android:pathData="M54,36 m-20,0 a20,20 0 1,0 40,0 a20,20 0 1,0 -40,0" />
-    <path android:fillColor="#2D3748"
-        android:pathData="M53,20 L55,20 L55,36 L53,36 Z" />
-    <path android:fillColor="#E53E3E"
-        android:pathData="M54,34 L68,26 L69,28 L55,37 Z" />
-    <path android:fillColor="#2D3748"
-        android:pathData="M54,36 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+        android:pathData="M54,38 m-21,0 a21,21 0 1,0 42,0 a21,21 0 1,0 -42,0" />
+
+    <path android:fillColor="#2B3547"
+        android:pathData="M52,24 h4 v15 h-4 z" />
+
+    <path android:fillColor="#E2453F"
+        android:pathData="M54,36 l12,-7 l2,3 l-12,8 z" />
+
+    <path android:fillColor="#2B3547"
+        android:pathData="M54,38 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
 </vector>

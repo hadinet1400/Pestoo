@@ -19,6 +19,7 @@ enum class DisguiseType(val labelFa: String, val labelEn: String) {
     NOTES("یادداشت", "Notes"),
     FLASHLIGHT("چراغ‌قوه", "Flashlight"),
     TIMER("تایمر", "Timer"),
+    HIDDEN("آیکون نامرئی", "Invisible icon"),
 }
 
 class LockPrefs(context: Context) {
@@ -50,6 +51,14 @@ class LockPrefs(context: Context) {
     var disguiseCode: String
         get() = prefs.getString(KEY_DISGUISE_CODE, "") ?: ""
         set(value) = prefs.edit().putString(KEY_DISGUISE_CODE, value).apply()
+
+    /** True until the owner has seen the "how to reach the lock" guide. */
+    fun guideSeen(type: DisguiseType): Boolean =
+        prefs.getBoolean("guide.${type.name}", false)
+
+    fun markGuideSeen(type: DisguiseType) {
+        prefs.edit().putBoolean("guide.${type.name}", true).apply()
+    }
 
     fun clear() {
         prefs.edit().clear().apply()

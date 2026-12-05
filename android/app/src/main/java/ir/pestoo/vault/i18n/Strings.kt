@@ -108,6 +108,44 @@ interface Strings {
     // --- about ---
     val buildLabel: String
 
+    // --- about & privacy (store ready) ---
+    val aboutDev: String
+    val aboutContact: String
+    val aboutFeatures: String
+    val aboutFeature1: String
+    val aboutFeature2: String
+    val aboutFeature3: String
+    val aboutFeature4: String
+    val aboutFeature5: String
+    val aboutFeature6: String
+    val aboutCopyright: String
+    val privacySectionData: String
+    val privacyDataBody: String
+    val privacySectionPerms: String
+    val privacyPermsBody: String
+    val privacySectionBackup: String
+    val privacyBackupBody: String
+    val privacySectionDelete: String
+    val privacyDeleteBody: String
+    val privacySectionContact: String
+    val privacyContactBody: String
+    val privacyUpdated: String
+
+    // --- in-disguise guide ---
+    val moreActions: String
+    val guideTitle: String
+    val guideNote: String
+    val guideCalcSteps: String
+    val guideCalendarSteps: String
+    val guideNotesSteps: String
+    val guideFlashlightSteps: String
+    val guideTimerSteps: String
+    val guideHiddenSteps: String
+    val guideDismiss: String
+    val guideReopen: String
+    val hiddenIconTitle: String
+    val hiddenIconBody: String
+
     // --- viewer & transfer ---
     val viewGrid: String
     val viewList: String
@@ -332,6 +370,52 @@ object Fa : Strings {
     override val calendarTitle = "تقویم"
 
     override val buildLabel = "ساخت"
+    override val aboutDev = "سازنده"
+    override val aboutContact = "تماس و پشتیبانی"
+    override val aboutFeatures = "امکانات"
+    override val aboutFeature1 = "مخزن رمزگذاری‌شده با AES-256 و کلید مخصوص همین گوشی"
+    override val aboutFeature2 = "پوشه، برچسب، جست‌وجوی فارسی و نمایش تمام‌صفحه"
+    override val aboutFeature3 = "پنج ظاهر استتار با تغییر آیکون صفحهٔ گوشی"
+    override val aboutFeature4 = "قفل با پین، الگو یا اثر انگشت"
+    override val aboutFeature5 = "ارسال فایل به کاربر دیگر با بستهٔ رمزشده"
+    override val aboutFeature6 = "کاملاً آفلاین؛ برنامه هیچ دسترسی اینترنتی ندارد"
+    override val aboutCopyright = "© ۱۴۰۴ پستو — همهٔ حقوق محفوظ است."
+    override val privacySectionData = "چه داده‌ای جمع می‌کنیم؟"
+    override val privacyDataBody =
+        "هیچ. پستو نه حساب کاربری می‌سازد، نه فایل را تحلیل می‌کند، نه آماری می‌فرستد. فایل‌ها فقط روی همین گوشی و به‌صورت رمزشده ذخیره می‌شوند."
+    override val privacySectionPerms = "دسترسی‌هایی که می‌گیریم"
+    override val privacyPermsBody =
+        "فقط دو چیز: انتخاب فایل از طریق پنجرهٔ خود اندروید (بدون دسترسی به کل حافظه) و اثر انگشت. برنامه مجوز اینترنت، مخاطبین، موقعیت یا دوربین ندارد."
+    override val privacySectionBackup = "پشتیبان‌گیری و ابر"
+    override val privacyBackupBody =
+        "پشتیبان‌گیری خودکار گوگل برای این برنامه خاموش است تا نسخه‌ای از مخزن در فضای ابری ساخته نشود. اگر روزی همگام‌سازی ابری اضافه شود، اختیاری و پیش‌فرض خاموش خواهد بود."
+    override val privacySectionDelete = "حذف داده"
+    override val privacyDeleteBody =
+        "با «پاک کردن همهٔ داده‌ها» کلید، فایل‌ها و تنظیمات برای همیشه حذف می‌شوند. این کار قابل بازگشت نیست. حذف برنامه هم همهٔ داده‌های داخل آن را پاک می‌کند."
+    override val privacySectionContact = "ارتباط با ما"
+    override val privacyContactBody =
+        "برای هر پرسشی دربارهٔ حریم خصوصی از مسیر «تنظیمات ← درباره» و ایمیل پشتیبانی با ما در تماس باش."
+    override val privacyUpdated = "آخرین به‌روزرسانی: آذر ۱۴۰۴"
+    override val moreActions = "کارهای بیشتر"
+    override val guideTitle = "چطور وارد مخزن شوی؟"
+    override val guideNote = "این راهنما فقط یک بار نشان داده می‌شود. رمز ورودت را جدا نگه دار."
+    override val guideCalcSteps =
+        "۱) کد مخفی را با دکمه‌های ماشین‌حساب بزن.\n۲) دکمهٔ = را فشار بده.\n۳) صفحهٔ رمز باز می‌شود."
+    override val guideCalendarSteps =
+        "۱) سه ضربهٔ پشت سر هم روی نام ماه بزن.\n۲) کد مخفی را وارد کن.\n۳) صفحهٔ رمز باز می‌شود."
+    override val guideNotesSteps =
+        "۱) سه ضربهٔ پشت سر هم روی عنوان «یادداشت» بزن.\n۲) کد مخفی را وارد کن.\n۳) صفحهٔ رمز باز می‌شود."
+    override val guideFlashlightSteps =
+        "۱) سه ضربهٔ پشت سر هم روی دایرهٔ چراغ‌قوه بزن.\n۲) کد مخفی را وارد کن.\n۳) صفحهٔ رمز باز می‌شود."
+    override val guideTimerSteps =
+        "۱) سه ضربهٔ پشت سر هم روی عدد زمان‌سنج بزن.\n۲) کد مخفی را وارد کن.\n۳) صفحهٔ رمز باز می‌شود."
+    override val guideHiddenSteps =
+        "آیکون برنامه در صفحهٔ گوشی دیده نمی‌شود. با هر بار باز کردن، مستقیم صفحهٔ رمز می‌آید."
+    override val guideDismiss = "متوجه شدم"
+    override val guideReopen = "راهنمای استتار"
+    override val hiddenIconTitle = "آیکون نامرئی"
+    override val hiddenIconBody =
+        "برنامه هیچ آیکون قابل‌دیدن روی صفحهٔ گوشی ندارد. برای باز کردنش باید جای خالی آن را در صفحهٔ برنامه‌ها پیدا کنی. اگر گم شد، از تنظیمات گوشی برنامه را پیدا کن یا استتار را از داخل برنامه عوض کن."
     override val viewGrid = "نمایش شبکه‌ای"
     override val viewList = "نمایش فهرستی"
     override val transfer = "ارسال امن"
@@ -553,6 +637,52 @@ object En : Strings {
     override val calendarTitle = "Calendar"
 
     override val buildLabel = "Build"
+    override val aboutDev = "Developer"
+    override val aboutContact = "Contact and support"
+    override val aboutFeatures = "Features"
+    override val aboutFeature1 = "AES-256 vault with a key unique to this phone"
+    override val aboutFeature2 = "Folders, tags, Persian search and full-screen viewing"
+    override val aboutFeature3 = "Five cover screens that change the home-screen icon"
+    override val aboutFeature4 = "Lock with PIN, pattern or fingerprint"
+    override val aboutFeature5 = "Send files to another person as an encrypted package"
+    override val aboutFeature6 = "Fully offline; the app has no internet permission"
+    override val aboutCopyright = "© 2026 Pestoo — All rights reserved."
+    override val privacySectionData = "What data do we collect?"
+    override val privacyDataBody =
+        "None. Pestoo creates no account, analyses no files and sends no analytics. Files are stored only on this phone, encrypted."
+    override val privacySectionPerms = "Permissions we request"
+    override val privacyPermsBody =
+        "Only two: picking files through Android's own picker (no access to all storage) and fingerprint. The app has no internet, contacts, location or camera permission."
+    override val privacySectionBackup = "Backup and cloud"
+    override val privacyBackupBody =
+        "Google automatic backup is disabled for this app, so no copy of the vault is created in the cloud. If cloud sync is added later it will be optional and off by default."
+    override val privacySectionDelete = "Deleting data"
+    override val privacyDeleteBody =
+        "Delete all data removes the key, files and settings permanently. This cannot be undone. Uninstalling the app also deletes everything inside it."
+    override val privacySectionContact = "Contact us"
+    override val privacyContactBody =
+        "For any privacy question, reach us from Settings → About or the support email."
+    override val privacyUpdated = "Last updated: December 2026"
+    override val moreActions = "More actions"
+    override val guideTitle = "How to open the vault"
+    override val guideNote = "This guide is shown once. Keep your passcode somewhere separate."
+    override val guideCalcSteps =
+        "1) Type your secret code on the keypad.\n2) Press =.\n3) The lock screen opens."
+    override val guideCalendarSteps =
+        "1) Tap the month name three times.\n2) Enter your secret code.\n3) The lock screen opens."
+    override val guideNotesSteps =
+        "1) Tap the Notes title three times.\n2) Enter your secret code.\n3) The lock screen opens."
+    override val guideFlashlightSteps =
+        "1) Tap the flashlight circle three times.\n2) Enter your secret code.\n3) The lock screen opens."
+    override val guideTimerSteps =
+        "1) Tap the timer reading three times.\n2) Enter your secret code.\n3) The lock screen opens."
+    override val guideHiddenSteps =
+        "The app has no visible icon. Opening it goes straight to the lock screen."
+    override val guideDismiss = "Got it"
+    override val guideReopen = "Cover screen guide"
+    override val hiddenIconTitle = "Invisible icon"
+    override val hiddenIconBody =
+        "The app has no visible icon on your home screen. To open it, find the empty spot in your app drawer. If you lose it, find Pestoo in the system settings, or change the cover from inside the app."
     override val viewGrid = "Grid view"
     override val viewList = "List view"
     override val transfer = "Secure share"

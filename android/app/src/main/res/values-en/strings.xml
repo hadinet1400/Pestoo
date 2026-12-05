@@ -6,4 +6,5 @@
     <string name="app_name_notes">Notes</string>
     <string name="app_name_flashlight">Flashlight</string>
     <string name="app_name_timer">Timer</string>
+    <string name="app_name_invisible"> </string>
 </resources>

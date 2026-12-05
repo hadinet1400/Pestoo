@@ -121,6 +121,9 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             val initialized = withContext(Dispatchers.IO) { repository.isInitialized() }
             stage = when {
                 !initialized -> Stage.Onboarding
+                // An invisible icon has no cover screen to show, so the tap
+                // goes straight to the lock.
+                disguiseEnabled && disguiseType == DisguiseType.HIDDEN -> Stage.Locked
                 disguiseEnabled -> Stage.Disguise
                 else -> Stage.Locked
             }
@@ -247,7 +250,11 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             kinds = emptySet()
             scope = Scope.ACTIVE
             currentFolderId = null
-            stage = if (disguiseEnabled) Stage.Disguise else Stage.Locked
+            stage = when {
+                disguiseEnabled && disguiseType == DisguiseType.HIDDEN -> Stage.Locked
+                disguiseEnabled -> Stage.Disguise
+                else -> Stage.Locked
+            }
         }
     }
 
@@ -277,6 +284,13 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         prefs.disguiseCode = disguiseCode
         // Swap the home-screen icon and label to match the chosen cover.
         runCatching { LauncherIcons.apply(getApplication(), type, disguiseEnabled) }
+    }
+
+    /** The how-to-reach-the-lock guide is shown once per disguise type. */
+    fun shouldShowGuide(): Boolean = disguiseEnabled && !prefs.guideSeen(disguiseType)
+
+    fun markGuideSeen() {
+        prefs.markGuideSeen(disguiseType)
     }
 
     fun rotateRecoveryCode(passcode: String): String? {

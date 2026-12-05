@@ -1,21 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Calculator: body, display strip and a 3x3 keypad. Drawn inside the
+     66dp adaptive-icon safe zone (24..84). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#2E3A4E"
-        android:pathData="M36,26 L72,26 A6,6 0 0 1 78,32 L78,76 A6,6 0 0 1 72,82 L36,82 A6,6 0 0 1 30,76 L30,32 A6,6 0 0 1 36,26 Z" />
-    <path android:fillColor="#E8EDF5"
-        android:pathData="M37,33 L71,33 A3,3 0 0 1 74,36 L74,45 A3,3 0 0 1 71,48 L37,48 A3,3 0 0 1 34,45 L34,36 A3,3 0 0 1 37,33 Z" />
+
+    <path android:fillColor="#2B3547"
+        android:pathData="M34,26 h40 a8,8 0 0 1 8,8 v40 a8,8 0 0 1 -8,8 h-40 a8,8 0 0 1 -8,-8 v-40 a8,8 0 0 1 8,-8 z" />
+
+    <path android:fillColor="#EEF2F8"
+        android:pathData="M36,33 h36 a3,3 0 0 1 3,3 v11 a3,3 0 0 1 -3,3 h-36 a3,3 0 0 1 -3,-3 v-11 a3,3 0 0 1 3,-3 z" />
+
     <path android:fillColor="#8FA6FF"
-        android:pathData="M40,56 m-4.5,0 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
-    <path android:fillColor="#8FA6FF"
-        android:pathData="M54,56 m-4.5,0 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
-    <path android:fillColor="#8FA6FF"
-        android:pathData="M68,56 m-4.5,0 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
-    <path android:fillColor="#8FA6FF"
-        android:pathData="M40,69 m-4.5,0 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
-    <path android:fillColor="#8FA6FF"
-        android:pathData="M54,69 m-4.5,0 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
+        android:pathData="M41,58 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0
+                          M54,58 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0
+                          M67,58 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0
+                          M41,71 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0
+                          M54,71 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+
     <path android:fillColor="#FF8A65"
-        android:pathData="M68,69 m-4.5,0 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
+        android:pathData="M67,71 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
 </vector>
