@@ -9,8 +9,6 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
-import java.util.zip.Deflater
-import java.util.zip.DeflaterOutputStream
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import javax.crypto.Cipher
@@ -80,9 +78,10 @@ object TransferPackage {
             // Layer order matters: encrypt the compressed stream, never the
             // other way round.
             val encrypting = EncryptingOutputStream(out, cipher)
-            val gzip = GZIPOutputStream(encrypting, BUFFER_SIZE).apply {
-                def.setLevel(Deflater.BEST_SPEED)
-            }
+            // The default deflate level is already a good size/speed trade-off
+            // for phone-to-phone transfer; Deflater's level is not reachable
+            // through GZIPOutputStream.
+            val gzip = GZIPOutputStream(encrypting, BUFFER_SIZE)
             repository.copyDecryptedTo(file, gzip)
             // Closing gzip flushes the deflate trailer, then encrypting.close()
             // writes the final block and the GCM tag.
