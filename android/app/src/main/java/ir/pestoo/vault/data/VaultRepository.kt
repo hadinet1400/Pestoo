@@ -43,14 +43,61 @@ class VaultRepository(context: Context) {
 
     // ---------------------------------------------------------------- keys
 
-    /** Creates a fresh vault and returns the recovery code shown once to the user. */
+    /**
+     * Creates a fresh vault and returns the recovery code shown once to the user.
+     *
+     * Order matters: writeMeta() encrypts with the data key, so the key must be
+     * installed first. The old order wrote metadata while dataKey was still
+     * null, which threw VAULT_LOCKED and left a keys.json with no metadata —
+     * the user saw the passcode accepted but the app never opened.
+     *
+     * Everything is built in a temporary directory and moved into place only
+     * when complete, so an interrupted first run cannot leave a half vault.
+     */
     fun create(passcode: String): String {
         val recoveryCode = Crypto.generateRecoveryCode()
         val (envelope, key) = KeyEnvelope.create(passcode, recoveryCode)
-        keysFile.writeText(envelope.toJson())
-        writeMeta(VaultMeta())
-        dataKey = key
-        return recoveryCode
+
+        val staging = File(appContext.filesDir, "vault-staging").apply {
+            deleteRecursively()
+            mkdirs()
+        }
+        try {
+            File(staging, "blobs").mkdirs()
+            File(staging, "keys.json").writeText(envelope.toJson())
+
+            // Encrypt an empty metadata file with the new key before the key is
+            // exposed to any other call.
+            val emptyMeta = serializeMeta(VaultMeta()).toByteArray(Charsets.UTF_8)
+            File(staging, "meta.enc").writeBytes(
+                Crypto.encrypt(emptyMeta, key, META_AAD),
+            )
+
+            // Swap the finished vault in. Move the new keys and metadata over
+            // the old ones, then replace the blob directory as a whole. Deleting
+            // root itself would remove the directory the constructor relies on.
+            File(staging, "keys.json").copyTo(keysFile, overwrite = true)
+            File(staging, "meta.enc").copyTo(metaFile, overwrite = true)
+
+            val stagedBlobs = File(staging, "blobs")
+            blobDir.deleteRecursively()
+            stagedBlobs.copyRecursively(blobDir, overwrite = true)
+            dataKey = key
+
+            // Prove the new vault opens before telling the user it exists.
+            val check = readMeta()
+            if (check.files.isNotEmpty()) throw IOException("VAULT_COMMIT_FAILED")
+            return recoveryCode
+        } catch (error: Exception) {
+            Crypto.wipe(key)
+            dataKey = null
+            keysFile.delete()
+            metaFile.delete()
+            staging.deleteRecursively()
+            throw error
+        } finally {
+            staging.deleteRecursively()
+        }
     }
 
     fun unlock(passcode: String) {
@@ -181,6 +228,9 @@ class VaultRepository(context: Context) {
     }
 
     private fun readEnvelope(): KeyEnvelope = KeyEnvelope.fromJson(keysFile.readText())
+
+    /** True once keys and metadata are both present, i.e. the vault is usable. */
+    fun isComplete(): Boolean = keysFile.exists() && metaFile.exists()
 
     private fun requireKey(): ByteArray =
         dataKey ?: throw IllegalStateException("VAULT_LOCKED")

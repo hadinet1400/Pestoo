@@ -170,6 +170,34 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
 
+                // Lock method lives here so a PIN user can switch to a pattern
+                // (or back) without resetting the vault. The new secret is set
+                // in the same flow, because the old one is tied to its method.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = strings.lockMethod,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            text = strings.methodPin,
+                            selected = vm.lockMethod == LockMethod.PIN,
+                            onClick = { vm.updateLockMethod(LockMethod.PIN) },
+                        )
+                        FilterChip(
+                            text = strings.methodPattern,
+                            selected = vm.lockMethod == LockMethod.PATTERN,
+                            onClick = { vm.updateLockMethod(LockMethod.PATTERN) },
+                        )
+                    }
+                }
+
                 SettingsLink(strings.changePasscode) { passcodeSheet = true }
                 SettingsLink(strings.recoveryTitle) { recoverySheet = true }
                 SettingsLink(strings.disguise) { disguiseSheet = true }

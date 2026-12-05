@@ -122,7 +122,13 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             disguiseCode = prefs.disguiseCode
             // Keep the launcher entry in sync with stored settings on every start.
             runCatching { LauncherIcons.apply(application, disguiseType, disguiseEnabled) }
-            val initialized = withContext(Dispatchers.IO) { repository.isInitialized() }
+            // A vault is only usable when both keys and metadata exist. An
+            // earlier build could leave keys.json without meta.enc, which made
+            // the app ask for a passcode forever; treat that as uninitialised
+            // so setup starts cleanly instead of dead-ending.
+            val initialized = withContext(Dispatchers.IO) {
+                runCatching { repository.isComplete() }.getOrDefault(false)
+            }
             stage = when {
                 !initialized -> Stage.Onboarding
                 // An invisible icon has no cover screen to show, so the tap
@@ -137,6 +143,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     // ------------------------------------------------------------ lifecycle
 
+    /** Switches the lock method; the secret itself is set on the next change. */
+    fun updateLockMethod(method: LockMethod) {
+        lockMethod = method
+        prefs.lockMethod = method
+    }
+
     fun chooseLockMethod(method: LockMethod) {
         lockMethod = method
         prefs.lockMethod = method
@@ -146,15 +158,25 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         stage = Stage.Setup
     }
 
+    var setupError by mutableStateOf<String?>(null)
+        private set
+
+    fun clearSetupError() {
+        setupError = null
+    }
+
     fun createVault(passcode: String) {
         viewModelScope.launch {
             busy = true
+            setupError = null
             try {
                 val code = withContext(Dispatchers.IO) { repository.create(passcode) }
                 recoveryCode = code
                 stage = Stage.ShowRecovery
-            } catch (error: Exception) {
-                message = error.message
+            } catch (_: Exception) {
+                // Never surface a raw exception message to the user; the setup
+                // screen shows a translated sentence instead.
+                setupError = "CREATE_FAILED"
             } finally {
                 busy = false
             }

@@ -114,6 +114,7 @@ fun AppRoot(vm: VaultViewModel) {
                     Stage.Setup -> SetupScreen(
                         method = vm.lockMethod,
                         busy = vm.busy,
+                        setupError = vm.setupError,
                         onChooseMethod = vm::chooseLockMethod,
                         onCreate = vm::createVault,
                     )

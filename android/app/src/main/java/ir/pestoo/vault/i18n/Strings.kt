@@ -110,6 +110,10 @@ interface Strings {
 
     // --- about & privacy (store ready) ---
     val aboutDev: String
+    val supportTitle: String
+    val supportBody: String
+    val supportEitaa: String
+    val setupFailed: String
     val aboutContact: String
     val aboutFeatures: String
     val aboutFeature1: String
@@ -120,6 +124,12 @@ interface Strings {
     val aboutFeature6: String
     val aboutCopyright: String
     val privacySectionData: String
+    val privacySectionEncryption: String
+    val privacyEncryptionBody: String
+    val privacySectionChildren: String
+    val privacyChildrenBody: String
+    val privacySectionChanges: String
+    val privacyChangesBody: String
     val privacyDataBody: String
     val privacySectionPerms: String
     val privacyPermsBody: String
@@ -378,6 +388,12 @@ object Fa : Strings {
 
     override val buildLabel = "ساخت"
     override val aboutDev = "سازنده"
+    override val supportTitle = "تماس و پشتیبانی"
+    override val supportBody =
+        "برای پرسش، پیشنهاد یا گزارش مشکل از کانال ایتای پستو پیام بده. پاسخ در همان کانال داده می‌شود."
+    override val supportEitaa = "کانال ایتا"
+    override val setupFailed =
+        "ساختن مخزن کامل نشد. برنامه را یک بار ببند و دوباره باز کن و رمز را از نو بزن."
     override val aboutContact = "تماس و پشتیبانی"
     override val aboutFeatures = "امکانات"
     override val aboutFeature1 = "مخزن رمزگذاری‌شده با AES-256 و کلید مخصوص همین گوشی"
@@ -386,8 +402,18 @@ object Fa : Strings {
     override val aboutFeature4 = "قفل با پین، الگو یا اثر انگشت"
     override val aboutFeature5 = "ارسال فایل به کاربر دیگر با بستهٔ رمزشده"
     override val aboutFeature6 = "کاملاً آفلاین؛ برنامه هیچ دسترسی اینترنتی ندارد"
-    override val aboutCopyright = "© ۱۴۰۴ پستو — همهٔ حقوق محفوظ است."
+    override val aboutCopyright = "© ۱۴۰۵ پستو — ساخته‌شده با عشق برای کاربران."
     override val privacySectionData = "چه داده‌ای جمع می‌کنیم؟"
+    override val privacySectionEncryption = "رمزنگاری"
+    override val privacyEncryptionBody =
+        "همهٔ فایل‌ها با AES-256-GCM و کلیدی که فقط روی همین گوشی ساخته می‌شود رمز می‌شوند. کلید هیچ‌جا فرستاده نمی‌شود و ما نسخه‌ای از آن نداریم؛ اگر رمز و کد بازیابی را گم کنی، بازیابی ممکن نیست."
+    override val privacySectionChildren = "کودکان"
+    override val privacyChildrenBody =
+        "پستو هیچ داده‌ای جمع نمی‌کند و تبلیغی نشان نمی‌دهد، پس برای هیچ گروه سنی خطری ندارد. با این حال ابزار نگه‌داری فایل خصوصی است و برای کودک طراحی نشده."
+    override val privacySectionChanges = "تغییر این سیاست"
+    override val privacyChangesBody =
+        "اگر این سیاست تغییر کند، نسخهٔ جدید همراه به‌روزرسانی برنامه منتشر می‌شود و تاریخ بالای صفحه عوض می‌شود. چون داده‌ای جمع نمی‌کنیم، تغییر هم چیزی برای از دست دادن ندارد."
+
     override val privacyDataBody =
         "هیچ. پستو نه حساب کاربری می‌سازد، نه فایل را تحلیل می‌کند، نه آماری می‌فرستد. فایل‌ها فقط روی همین گوشی و به‌صورت رمزشده ذخیره می‌شوند."
     override val privacySectionPerms = "دسترسی‌هایی که می‌گیریم"
@@ -402,7 +428,7 @@ object Fa : Strings {
     override val privacySectionContact = "ارتباط با ما"
     override val privacyContactBody =
         "برای هر پرسشی دربارهٔ حریم خصوصی از مسیر «تنظیمات ← درباره» و ایمیل پشتیبانی با ما در تماس باش."
-    override val privacyUpdated = "آخرین به‌روزرسانی: آذر ۱۴۰۴"
+    override val privacyUpdated = "آخرین به‌روزرسانی: آذر ۱۴۰۵"
     override val checking = "در حال بررسی…"
     override val newPasscodeLabel = "رمز جدید"
     override val next = "بعدی"
@@ -652,6 +678,12 @@ object En : Strings {
 
     override val buildLabel = "Build"
     override val aboutDev = "Developer"
+    override val supportTitle = "Contact and support"
+    override val supportBody =
+        "For questions, suggestions or bug reports, message the Pestoo Eitaa channel. Replies are posted there."
+    override val supportEitaa = "Eitaa channel"
+    override val setupFailed =
+        "The vault could not be finished. Close the app, open it again and set the passcode once more."
     override val aboutContact = "Contact and support"
     override val aboutFeatures = "Features"
     override val aboutFeature1 = "AES-256 vault with a key unique to this phone"
@@ -660,8 +692,18 @@ object En : Strings {
     override val aboutFeature4 = "Lock with PIN, pattern or fingerprint"
     override val aboutFeature5 = "Send files to another person as an encrypted package"
     override val aboutFeature6 = "Fully offline; the app has no internet permission"
-    override val aboutCopyright = "© 2026 Pestoo — All rights reserved."
+    override val aboutCopyright = "© 2026 Pestoo — made with love for our users."
     override val privacySectionData = "What data do we collect?"
+    override val privacySectionEncryption = "Encryption"
+    override val privacyEncryptionBody =
+        "Every file is encrypted with AES-256-GCM using a key created only on this phone. The key is never transmitted and we hold no copy; if you lose the passcode and the recovery code, recovery is impossible."
+    override val privacySectionChildren = "Children"
+    override val privacyChildrenBody =
+        "Pestoo collects no data and shows no advertising, so it poses no risk to any age group. It is a private file tool, however, and is not designed for children."
+    override val privacySectionChanges = "Changes to this policy"
+    override val privacyChangesBody =
+        "If this policy changes, the new version ships with an app update and the date above changes. Since we collect no data, there is nothing to lose either way."
+
     override val privacyDataBody =
         "None. Pestoo creates no account, analyses no files and sends no analytics. Files are stored only on this phone, encrypted."
     override val privacySectionPerms = "Permissions we request"

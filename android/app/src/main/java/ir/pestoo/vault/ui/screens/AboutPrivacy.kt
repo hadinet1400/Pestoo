@@ -30,6 +30,8 @@ import ir.pestoo.vault.ui.InfoRow
 import ir.pestoo.vault.ui.LocalStrings
 import ir.pestoo.vault.ui.SectionCard
 import ir.pestoo.vault.ui.TopBar
+import ir.pestoo.vault.ui.PrimaryButton
+import androidx.compose.ui.platform.LocalContext
 
 /**
  * About and Privacy.
@@ -40,6 +42,7 @@ import ir.pestoo.vault.ui.TopBar
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     val strings = LocalStrings.current
+    val context = LocalContext.current
 
     Column(
         modifier = Modifier
@@ -135,8 +138,28 @@ fun AboutScreen(onBack: () -> Unit) {
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
+                    Text(
+                        strings.aboutCopyright,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
+
+            Text(
+                strings.supportTitle,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                strings.supportBody,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            PrimaryButton(
+                text = strings.supportEitaa,
+                onClick = { openEitaa(context) },
+            )
 
             Text(
                 strings.aboutCopyright,
@@ -151,6 +174,7 @@ fun AboutScreen(onBack: () -> Unit) {
 @Composable
 fun PrivacyScreen(onBack: () -> Unit) {
     val strings = LocalStrings.current
+    val context = LocalContext.current
 
     Column(
         modifier = Modifier
@@ -172,10 +196,17 @@ fun PrivacyScreen(onBack: () -> Unit) {
             )
 
             PrivacySection(strings.privacySectionData, strings.privacyDataBody)
+            PrivacySection(strings.privacySectionEncryption, strings.privacyEncryptionBody)
             PrivacySection(strings.privacySectionPerms, strings.privacyPermsBody)
             PrivacySection(strings.privacySectionBackup, strings.privacyBackupBody)
             PrivacySection(strings.privacySectionDelete, strings.privacyDeleteBody)
+            PrivacySection(strings.privacySectionChildren, strings.privacyChildrenBody)
+            PrivacySection(strings.privacySectionChanges, strings.privacyChangesBody)
             PrivacySection(strings.privacySectionContact, strings.privacyContactBody)
+            PrimaryButton(
+                text = strings.supportEitaa,
+                onClick = { openEitaa(context) },
+            )
 
             Text(
                 strings.privacyUpdated,
@@ -185,6 +216,23 @@ fun PrivacyScreen(onBack: () -> Unit) {
             )
         }
     }
+}
+
+/** Opens the support channel in Eitaa, falling back to the browser. */
+private fun openEitaa(context: android.content.Context) {
+    val url = "https://eitaa.com/majaziwc"
+    val inApp = android.content.Intent(
+        android.content.Intent.ACTION_VIEW,
+        android.net.Uri.parse(url),
+    ).apply {
+        setPackage("ir.eitaa.messenger")
+    }
+    val fallback = android.content.Intent(
+        android.content.Intent.ACTION_VIEW,
+        android.net.Uri.parse(url),
+    )
+    runCatching { context.startActivity(inApp) }
+        .recoverCatching { context.startActivity(fallback) }
 }
 
 @Composable

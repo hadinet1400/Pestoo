@@ -50,6 +50,7 @@ private const val MIN_PATTERN = 4
 fun SetupScreen(
     method: LockMethod,
     busy: Boolean,
+    setupError: String? = null,
     onChooseMethod: (LockMethod) -> Unit,
     onCreate: (String) -> Unit,
 ) {
@@ -139,7 +140,8 @@ fun SetupScreen(
                 )
             }
 
-            error?.let {
+            val message = error ?: setupError?.let { strings.setupFailed }
+            message?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
 
