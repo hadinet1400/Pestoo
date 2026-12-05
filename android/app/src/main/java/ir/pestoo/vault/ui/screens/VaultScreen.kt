@@ -83,6 +83,7 @@ import ir.pestoo.vault.i18n.AppLocale
 import ir.pestoo.vault.ui.FilterChip
 import ir.pestoo.vault.ui.LocalStrings
 import ir.pestoo.vault.ui.ModalSheet
+import ir.pestoo.vault.ui.NoticeBox
 import ir.pestoo.vault.ui.PrimaryButton
 import ir.pestoo.vault.ui.SecondaryButton
 import ir.pestoo.vault.ui.SheetHandle
@@ -92,8 +93,6 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-import androidx.compose.material.icons.filled.ViewList
-import androidx.compose.material.icons.filled.GridView
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -283,7 +282,9 @@ fun VaultScreen(
                 }
                 IconButton(onClick = { gridMode = !gridMode }) {
                     Icon(
-                        imageVector = if (gridMode) Icons.Filled.ViewList else Icons.Filled.GridView,
+                        painter = painterResource(
+                            if (gridMode) R.drawable.ic_view_list else R.drawable.ic_view_grid,
+                        ),
                         contentDescription = if (gridMode) strings.viewList else strings.viewGrid,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

@@ -5,6 +5,8 @@ import android.media.MediaPlayer
 import android.widget.MediaController
 import android.widget.VideoView
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,6 +66,7 @@ import java.io.File
  * app cache and played with the platform player, so no external app has to be
  * trusted with the decrypted bytes.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MediaViewer(
     vm: VaultViewModel,
@@ -184,7 +187,7 @@ private fun ImagePage(vm: VaultViewModel, file: VaultFile) {
                 )
                 .pointerInput(file.id) {
                     // Double tap toggles between fit and 2.5x.
-                    androidx.compose.foundation.gestures.detectTapGestures(
+                    detectTapGestures(
                         onDoubleTap = {
                             scale = if (scale > 1f) 1f else 2.5f
                             offset = Offset.Zero
