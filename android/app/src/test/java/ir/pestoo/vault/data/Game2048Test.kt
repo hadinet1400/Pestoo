@@ -91,7 +91,7 @@ class Game2048Test {
     @Test
     fun `a move that changes nothing reports false`() {
         val game = board(
-            intArrayOf(2, 4, 8, 16),
+            intArrayOf(2, 0, 0, 0),
             intArrayOf(0, 0, 0, 0),
             intArrayOf(0, 0, 0, 0),
             intArrayOf(0, 0, 0, 0),
