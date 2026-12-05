@@ -92,6 +92,12 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import androidx.compose.material.icons.filled.ViewList
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.layout.aspectRatio
 
 private fun iconFor(kind: FileKind): Int = when (kind) {
     FileKind.IMAGE -> R.drawable.ic_image
@@ -140,6 +146,11 @@ fun VaultScreen(
     var sortOpen by remember { mutableStateOf(false) }
     var filterOpen by remember { mutableStateOf(false) }
     var deleteOriginals by remember { mutableStateOf(false) }
+    var gridMode by remember { mutableStateOf(true) }
+    var viewerIndex by remember { mutableStateOf<Int?>(null) }
+    var transferFor by remember { mutableStateOf<VaultFile?>(null) }
+    var importOpen by remember { mutableStateOf(false) }
+    var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
 
     // Deleting the user's own photos must go through the OS dialog. The picked
     // URIs are DocumentsProvider URIs, so they must be mapped back to MediaStore
@@ -182,6 +193,17 @@ fun VaultScreen(
         }
     }
 
+    // .pestoo packages are picked through the same system picker; no storage
+    // permission is involved.
+    val packagePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            pendingImportUri = uri
+            importOpen = true
+        }
+    }
+
     val breadcrumb = remember(vm.folders, vm.currentFolderId) {
         folderPath(vm.folders, vm.currentFolderId)
     }
@@ -207,6 +229,13 @@ fun VaultScreen(
                 sort = vm.sort,
             ),
         )
+    }
+
+    val mediaFiles = remember(visible) {
+        visible.filter {
+            val kind = detectKind(it.mime, it.name)
+            kind == FileKind.IMAGE || kind == FileKind.VIDEO || kind == FileKind.AUDIO
+        }
     }
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -250,6 +279,13 @@ fun VaultScreen(
                         text = strings.itemsCount(visible.size),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = { gridMode = !gridMode }) {
+                    Icon(
+                        imageVector = if (gridMode) Icons.Filled.ViewList else Icons.Filled.GridView,
+                        contentDescription = if (gridMode) strings.viewList else strings.viewGrid,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 IconButton(onClick = onSettings) {
@@ -356,6 +392,13 @@ fun VaultScreen(
                         onClick = { deleteOriginals = !deleteOriginals },
                     )
                 }
+                item {
+                    FilterChip(
+                        text = strings.receiveFile,
+                        selected = false,
+                        onClick = { packagePicker.launch(arrayOf("*/*")) },
+                    )
+                }
             }
 
             if (children.isNotEmpty()) {
@@ -387,6 +430,26 @@ fun VaultScreen(
                     body = if (vm.scope == Scope.ACTIVE && vm.search.isBlank()) strings.emptyBody else null,
                     modifier = Modifier.weight(1f),
                 )
+            } else if (gridMode) {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 108.dp),
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 96.dp, top = 2.dp),
+                ) {
+                    items(visible, key = { it.id }) { file ->
+                        FileTile(
+                            vm = vm,
+                            file = file,
+                            locale = vm.locale,
+                            onClick = {
+                                val index = mediaFiles.indexOfFirst { it.id == file.id }
+                                if (index >= 0) viewerIndex = index else detail = file
+                            },
+                        )
+                    }
+                }
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
@@ -394,7 +457,14 @@ fun VaultScreen(
                     contentPadding = PaddingValues(bottom = 96.dp, top = 2.dp),
                 ) {
                     items(visible, key = { it.id }) { file ->
-                        FileRow(file = file, locale = vm.locale, onClick = { detail = file })
+                        FileRow(
+                            file = file,
+                            locale = vm.locale,
+                            onClick = {
+                                val index = mediaFiles.indexOfFirst { it.id == file.id }
+                                if (index >= 0) viewerIndex = index else detail = file
+                            },
+                        )
                     }
                 }
             }
@@ -455,8 +525,43 @@ fun VaultScreen(
             )
         }
 
+        viewerIndex?.let { index ->
+            MediaViewer(
+                vm = vm,
+                files = mediaFiles,
+                startIndex = index,
+                onClose = { viewerIndex = null },
+                onShowDetails = { file -> detail = file },
+            )
+        }
+
         detail?.let { file ->
-            FileDetailSheet(vm = vm, file = file, folders = vm.folders, onDismiss = { detail = null })
+            FileDetailSheet(
+                vm = vm,
+                file = file,
+                folders = vm.folders,
+                onTransfer = { transferFor = file },
+                onDismiss = { detail = null },
+            )
+        }
+
+        transferFor?.let { file ->
+            TransferSheet(
+                vm = vm,
+                file = file,
+                onDismiss = { transferFor = null },
+            )
+        }
+
+        if (importOpen) {
+            ImportSheet(
+                vm = vm,
+                uri = pendingImportUri,
+                onDismiss = {
+                    importOpen = false
+                    pendingImportUri = null
+                },
+            )
         }
     }
 }
@@ -709,6 +814,7 @@ private fun FileDetailSheet(
     vm: VaultViewModel,
     file: VaultFile,
     folders: List<VaultFolder>,
+    onTransfer: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val strings = LocalStrings.current
@@ -789,6 +895,7 @@ private fun FileDetailSheet(
                 text = if (file.favorite) strings.favoriteRemove else strings.favoriteAdd,
                 onClick = { vm.toggleFavorite(file.id); onDismiss() },
             )
+            SecondaryButton(text = strings.transfer, onClick = onTransfer)
             SecondaryButton(text = strings.moveTo, onClick = { moveOpen = true })
 
             if (file.deletedAt != null) {
@@ -846,5 +953,204 @@ private fun DetailLine(label: String, value: String) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1.4f),
         )
+    }
+}
+
+/** Grid cell with a real decrypted thumbnail for images and videos. */
+@Composable
+private fun FileTile(
+    vm: VaultViewModel,
+    file: VaultFile,
+    locale: AppLocale,
+    onClick: () -> Unit,
+) {
+    val kind = detectKind(file.mime, file.name)
+    var thumb by remember(file.id) { mutableStateOf<android.graphics.Bitmap?>(null) }
+
+    LaunchedEffect(file.id) {
+        if (kind == FileKind.IMAGE || kind == FileKind.VIDEO) {
+            vm.loadThumbnail(file) { thumb = it }
+        }
+    }
+
+    Column {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClick = onClick),
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                val image = thumb
+                if (image != null) {
+                    androidx.compose.foundation.Image(
+                        bitmap = image.asImageBitmap(),
+                        contentDescription = file.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(iconFor(kind)),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(30.dp),
+                    )
+                }
+                if (kind == FileKind.VIDEO) {
+                    Text(
+                        text = "▶",
+                        color = androidx.compose.ui.graphics.Color.White,
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier
+                            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f), CircleShape)
+                            .padding(horizontal = 10.dp, vertical = 2.dp),
+                    )
+                }
+                if (file.favorite) {
+                    Text(
+                        text = "★",
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(6.dp),
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = file.name,
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = formatBytes(file.size, locale == AppLocale.FA),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+    }
+}
+
+/** Creates a passphrase-protected .pestoo package and hands it to a share sheet. */
+@Composable
+private fun TransferSheet(
+    vm: VaultViewModel,
+    file: VaultFile,
+    onDismiss: () -> Unit,
+) {
+    val strings = LocalStrings.current
+    val context = LocalContext.current
+    var passphrase by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var working by remember { mutableStateOf(false) }
+
+    ModalSheet(onDismiss = onDismiss) {
+        SheetHandle()
+        Text(strings.transferTitle, style = MaterialTheme.typography.headlineSmall)
+        NoticeBox(strings.transferBody)
+
+        OutlinedTextField(
+            value = passphrase,
+            onValueChange = { passphrase = it },
+            singleLine = true,
+            label = { Text(strings.transferPassphrase) },
+            placeholder = { Text(strings.transferPassphraseHint) },
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        error?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SecondaryButton(text = strings.cancel, onClick = onDismiss, modifier = Modifier.weight(1f))
+            PrimaryButton(
+                text = if (working) strings.encrypting else strings.exportPackage,
+                enabled = !working && passphrase.length >= 6,
+                onClick = {
+                    working = true
+                    error = null
+                    vm.exportPackage(file, passphrase) { packaged ->
+                        working = false
+                        if (packaged == null) {
+                            error = strings.transferFailed
+                            return@exportPackage
+                        }
+                        runCatching {
+                            val uri = FileProvider.getUriForFile(
+                                context,
+                                "${context.packageName}.fileprovider",
+                                packaged,
+                            )
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "application/octet-stream"
+                                putExtra(Intent.EXTRA_STREAM, uri)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            context.startActivity(Intent.createChooser(intent, strings.transferSharedNote))
+                            onDismiss()
+                        }.onFailure { error = strings.transferFailed }
+                    }
+                },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+/** Imports a .pestoo package that the user picked. */
+@Composable
+private fun ImportSheet(
+    vm: VaultViewModel,
+    uri: Uri?,
+    onDismiss: () -> Unit,
+) {
+    val strings = LocalStrings.current
+    var passphrase by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var working by remember { mutableStateOf(false) }
+
+    ModalSheet(onDismiss = onDismiss) {
+        SheetHandle()
+        Text(strings.importPackage, style = MaterialTheme.typography.headlineSmall)
+        Text(
+            strings.importPicked,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedTextField(
+            value = passphrase,
+            onValueChange = { passphrase = it },
+            singleLine = true,
+            label = { Text(strings.transferPassphrase) },
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        error?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SecondaryButton(text = strings.cancel, onClick = onDismiss, modifier = Modifier.weight(1f))
+            PrimaryButton(
+                text = if (working) strings.encrypting else strings.receiveFile,
+                enabled = !working && passphrase.length >= 6 && uri != null,
+                onClick = {
+                    val picked = uri ?: return@PrimaryButton
+                    working = true
+                    error = null
+                    vm.importPackage(picked, passphrase) { ok ->
+                        working = false
+                        if (ok) onDismiss() else error = strings.transferWrongPass
+                    }
+                },
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }

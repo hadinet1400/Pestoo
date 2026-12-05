@@ -18,6 +18,8 @@ import ir.pestoo.vault.data.SortKey
 import ir.pestoo.vault.data.VaultFile
 import ir.pestoo.vault.data.VaultFolder
 import ir.pestoo.vault.data.VaultRepository
+import ir.pestoo.vault.data.exportToCache
+import ir.pestoo.vault.data.importFrom
 import ir.pestoo.vault.i18n.AppLocale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -496,6 +498,74 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Decoded thumbnails are cached for the session. Each one costs a full
+     * decrypt, so the cache is what keeps a grid of photos scrolling smoothly.
+     */
+    private val thumbnails = HashMap<String, android.graphics.Bitmap?>()
+
+    fun loadThumbnail(file: VaultFile, onReady: (android.graphics.Bitmap?) -> Unit) {
+        if (thumbnails.containsKey(file.id)) {
+            onReady(thumbnails[file.id])
+            return
+        }
+        viewModelScope.launch {
+            val bitmap = withContext(Dispatchers.IO) {
+                runCatching {
+                    val bytes = repository.decryptToBytes(file)
+                    val bounds = android.graphics.BitmapFactory.Options().apply {
+                        inJustDecodeBounds = true
+                    }
+                    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                    var sample = 1
+                    while (bounds.outWidth / (sample * 2) >= THUMB_PX) sample *= 2
+                    val options = android.graphics.BitmapFactory.Options().apply {
+                        inSampleSize = sample
+                    }
+                    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+                }.getOrNull()
+            }
+            thumbnails[file.id] = bitmap
+            onReady(bitmap)
+        }
+    }
+
+    /** Builds a .pestoo package in cache and hands the path back for sharing. */
+    fun exportPackage(file: VaultFile, passphrase: String, onReady: (File?) -> Unit) {
+        viewModelScope.launch {
+            busy = true
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val cache = File(getApplication<Application>().cacheDir, "transfer")
+                    repository.exportToCache(file, passphrase, cache)
+                }.getOrNull()
+            }
+            busy = false
+            onReady(result)
+        }
+    }
+
+    /** Imports a picked .pestoo document into the current folder. */
+    fun importPackage(uri: Uri, passphrase: String, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            busy = true
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val stream = getApplication<Application>().contentResolver
+                        .openInputStream(uri) ?: return@runCatching false
+                    stream.use { repository.importFrom(it, passphrase, currentFolderId) }
+                    true
+                }.getOrDefault(false)
+            }
+            busy = false
+            if (ok) {
+                message = null
+                refresh()
+            }
+            onDone(ok)
+        }
+    }
+
     fun storageSummary(): Long = files.filter { it.deletedAt == null }.sumOf { it.size }
 
     override fun onCleared() {
@@ -505,5 +575,6 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     private companion object {
         const val AUTO_LOCK_MS = 60_000L
+        const val THUMB_PX = 220
     }
 }

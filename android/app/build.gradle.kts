@@ -6,7 +6,7 @@ plugins {
 // Every CI run produces a higher versionCode, so installing a new APK updates
 // the previous one instead of being refused as a downgrade.
 val ciVersionCode: Int = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-val appVersionName = "1.0.0"
+val appVersionName = "1.1.0"
 
 android {
     namespace = "ir.pestoo.vault"
@@ -20,16 +20,37 @@ android {
         versionName = appVersionName
     }
 
+    // A separate flavour for the Myket store keeps its metadata and signing
+    // config apart from the generic build while sharing the same applicationId,
+    // so users keep their data across updates.
+    flavorDimensions += "store"
+    productFlavors {
+        create("generic") {
+            dimension = "store"
+            buildConfigField("String", "STORE", "\"generic\"")
+        }
+        create("myket") {
+            dimension = "store"
+            buildConfigField("String", "STORE", "\"myket\"")
+        }
+    }
+
     signingConfigs {
         create("release") {
-            val storeFileRef = rootProject.file("signing/pestoo-release.jks")
+            // Prefer a real store key when the environment provides one; the
+            // committed test key is only a fallback for CI smoke builds.
+            val storeFileRef = rootProject.file(
+                System.getenv("PESTOO_KEYSTORE") ?: "signing/pestoo-release.jks",
+            )
             if (storeFileRef.exists()) {
                 storeFile = storeFileRef
-                storePassword = "pestoo-test-store"
-                keyAlias = "ir.pestoo.mayket"
+                storePassword = System.getenv("PESTOO_STORE_PASSWORD") ?: "pestoo-test-store"
+                keyAlias = System.getenv("PESTOO_KEY_ALIAS") ?: "ir.pestoo.mayket"
                 // PKCS12 (the keytool default) ignores -keypass and protects
                 // the key with the store password, so both must match here.
-                keyPassword = "pestoo-test-store"
+                keyPassword = System.getenv("PESTOO_KEY_PASSWORD")
+                    ?: System.getenv("PESTOO_STORE_PASSWORD")
+                    ?: "pestoo-test-store"
             }
         }
     }

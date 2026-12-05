@@ -110,6 +110,9 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
                 SectionCard {
                     InfoRow(strings.version, BuildConfig.VERSION_NAME)
                     InfoRow(strings.buildLabel, BuildConfig.VERSION_CODE.toString())
+                    if (BuildConfig.STORE == "myket") {
+                        InfoRow(strings.aboutTitle, "Myket")
+                    }
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(

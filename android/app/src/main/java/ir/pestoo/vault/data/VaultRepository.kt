@@ -250,6 +250,86 @@ class VaultRepository(context: Context) {
         return Crypto.decrypt(raw, requireKey(), fileAad(file.id))
     }
 
+    /**
+     * Streams the decrypted content into an arbitrary sink without buffering
+     * the whole file. Used by the transfer package writer.
+     */
+    fun copyDecryptedTo(file: VaultFile, sink: java.io.OutputStream) {
+        val source = blobFile(file.id)
+        if (!source.exists()) throw IOException("BLOB_MISSING")
+        FileInputStream(source).use { input ->
+            val header = ByteArray(1 + Crypto.IV_BYTES)
+            var read = 0
+            while (read < header.size) {
+                val step = input.read(header, read, header.size - read)
+                if (step <= 0) throw IOException("BLOB_TRUNCATED")
+                read += step
+            }
+            if (header[0] != Crypto.VERSION) throw IOException("BLOB_VERSION")
+            val iv = header.copyOfRange(1, header.size)
+            val cipher = Crypto.cipher(Cipher.DECRYPT_MODE, requireKey(), iv, fileAad(file.id))
+            CipherInputStream(input, cipher).use { plain -> plain.copyTo(sink, BUFFER_SIZE) }
+        }
+    }
+
+    /**
+     * Encrypts a stream straight into a new blob and registers the metadata.
+     * Used when importing a transfer package.
+     */
+    fun storeFromStream(
+        plain: java.io.InputStream,
+        name: String,
+        mime: String,
+        folderId: String?,
+    ): VaultFile {
+        val key = requireKey()
+        val id = UUID.randomUUID().toString()
+        val target = File(blobDir, "$id.enc")
+        var written = 0L
+
+        try {
+            FileOutputStream(target).use { fileOut ->
+                fileOut.write(Crypto.VERSION.toInt())
+                val iv = Crypto.randomBytes(Crypto.IV_BYTES)
+                fileOut.write(iv)
+                val cipher = Crypto.cipher(Cipher.ENCRYPT_MODE, key, iv, fileAad(id))
+                val sink = CipherOutputStream(NonClosingStream(fileOut), cipher)
+                val buffer = ByteArray(BUFFER_SIZE)
+                while (true) {
+                    val read = plain.read(buffer)
+                    if (read <= 0) break
+                    sink.write(buffer, 0, read)
+                    written += read
+                }
+                // Closing finalises the GCM tag without closing the file stream.
+                sink.close()
+            }
+        } catch (error: Exception) {
+            target.delete()
+            throw error
+        }
+
+        val now = System.currentTimeMillis()
+        val file = VaultFile(
+            id = id,
+            name = name,
+            folderId = folderId,
+            mime = mime,
+            size = written,
+            createdAt = now,
+            modifiedAt = now,
+        )
+        updateMeta { it.copy(files = it.files + file) }
+        return file
+    }
+
+    private class NonClosingStream(private val inner: java.io.OutputStream) : java.io.OutputStream() {
+        override fun write(b: Int) = inner.write(b)
+        override fun write(b: ByteArray, off: Int, len: Int) = inner.write(b, off, len)
+        override fun flush() = inner.flush()
+        override fun close() = inner.flush()
+    }
+
     // ------------------------------------------------------------- folders
 
     fun createFolder(name: String, parentId: String?): VaultFolder {

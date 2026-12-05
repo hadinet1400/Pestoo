@@ -57,17 +57,21 @@ jobs:
       - name: Unit tests
         run: |
           set -o pipefail
-          gradle testDebugUnitTest --no-daemon --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/ci-build.log"
+          gradle testGenericDebugUnitTest --no-daemon --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/ci-build.log"
 
-      - name: Assemble release APK
+      # The Myket flavour is the one that ships; the generic build stays as a
+      # reference for other channels.
+      - name: Assemble release APKs
         run: |
           set -o pipefail
-          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee -a "$GITHUB_WORKSPACE/ci-build.log"
+          gradle assembleMyketRelease assembleGenericRelease --no-daemon --stacktrace 2>&1 | tee -a "$GITHUB_WORKSPACE/ci-build.log"
 
-      - name: Rename APK
+      - name: Rename APKs
         run: |
           mkdir -p "$GITHUB_WORKSPACE/out"
-          cp app/build/outputs/apk/release/app-release.apk \
+          cp app/build/outputs/apk/myket/release/app-myket-release.apk \
+             "$GITHUB_WORKSPACE/out/pestoo-myket-v${GITHUB_RUN_NUMBER}.apk"
+          cp app/build/outputs/apk/generic/release/app-generic-release.apk \
              "$GITHUB_WORKSPACE/out/pestoo-v${GITHUB_RUN_NUMBER}.apk"
 
       # Public build logs are hard to read through the API, so the failure
@@ -114,9 +118,10 @@ jobs:
           tag_name: test-build
           name: Pestoo test build
           body: |
-            Signed test build from the latest commit on main.
-            Version code ${{ github.run_number }}. Android 8.0 (API 26) or newer.
-            Install over a previous Pestoo test build to update in place.
+            Signed Myket build from the latest commit on main.
+            Version code ${{ github.run_number }}, version 1.1.0.
+            Android 8.0 (API 26) or newer. Install over a previous build to
+            update in place; vault contents are kept.
           prerelease: true
           files: out/*.apk
           fail_on_unmatched_files: true

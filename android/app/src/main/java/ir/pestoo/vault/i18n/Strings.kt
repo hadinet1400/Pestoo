@@ -108,6 +108,24 @@ interface Strings {
     // --- about ---
     val buildLabel: String
 
+    // --- viewer & transfer ---
+    val viewGrid: String
+    val viewList: String
+    val transfer: String
+    val transferTitle: String
+    val transferBody: String
+    val transferPassphrase: String
+    val transferPassphraseHint: String
+    val exportPackage: String
+    val importPackage: String
+    val importPicked: String
+    val transferWrongPass: String
+    val transferDone: String
+    val transferFailed: String
+    val transferSharedNote: String
+    val receiveFile: String
+    val viewerHint: String
+
     // --- back & navigation ---
     val backAgainToExit: String
 
@@ -314,6 +332,23 @@ object Fa : Strings {
     override val calendarTitle = "تقویم"
 
     override val buildLabel = "ساخت"
+    override val viewGrid = "نمایش شبکه‌ای"
+    override val viewList = "نمایش فهرستی"
+    override val transfer = "ارسال امن"
+    override val transferTitle = "ارسال فایل به کاربر دیگر"
+    override val transferBody =
+        "فایل با یک رمز که خودت انتخاب می‌کنی قفل می‌شود و به شکل یک فایل .pestoo درمی‌آید. آن را با تلگرام یا هر برنامهٔ دیگری بفرست و رمز را جداگانه به گیرنده بگو. بدون رمز، فایل قابل باز کردن نیست — حتی برای ما."
+    override val transferPassphrase = "رمز انتقال"
+    override val transferPassphraseHint = "حداقل ۶ نویسه"
+    override val exportPackage = "ساختن فایل و ارسال"
+    override val importPackage = "دریافت فایل .pestoo"
+    override val importPicked = "فایل انتخاب شد. رمز انتقالی را که فرستنده داده وارد کن."
+    override val transferWrongPass = "رمز درست نیست یا فایل آسیب دیده است."
+    override val transferDone = "فایل با موفقیت داخل مخزن ذخیره شد"
+    override val transferFailed = "این فایل قابل خواندن نبود."
+    override val transferSharedNote = "فایل آماده شد. حالا برنامه‌ای را انتخاب کن که آن را بفرستد."
+    override val receiveFile = "دریافت"
+    override val viewerHint = "با دو انگشت بزرگ کن؛ برای عکس بعدی بکش"
     override val backAgainToExit = "برای خروج، یک بار دیگر دکمهٔ برگشت را بزن"
     override val disguiseActivatedTitle = "استتار فعال شد"
     override val disguiseHowCalculator = "برای رسیدن به قفل: کد مخفی را بزن و بعد دکمهٔ = را فشار بده."
@@ -518,6 +553,23 @@ object En : Strings {
     override val calendarTitle = "Calendar"
 
     override val buildLabel = "Build"
+    override val viewGrid = "Grid view"
+    override val viewList = "List view"
+    override val transfer = "Secure share"
+    override val transferTitle = "Send a file to another person"
+    override val transferBody =
+        "The file is locked with a passphrase you choose and saved as a .pestoo file. Send it over Telegram or any other app, and tell the recipient the passphrase separately. Without it the file cannot be opened — not even by us."
+    override val transferPassphrase = "Transfer passphrase"
+    override val transferPassphraseHint = "At least 6 characters"
+    override val exportPackage = "Create and send"
+    override val importPackage = "Receive a .pestoo file"
+    override val importPicked = "File selected. Enter the transfer passphrase from the sender."
+    override val transferWrongPass = "Wrong passphrase, or the file is damaged."
+    override val transferDone = "File saved into your vault"
+    override val transferFailed = "This file could not be read."
+    override val transferSharedNote = "Package ready. Choose an app to send it with."
+    override val receiveFile = "Receive"
+    override val viewerHint = "Pinch to zoom; swipe for the next photo"
     override val backAgainToExit = "Press back again to exit"
     override val disguiseActivatedTitle = "Cover screen enabled"
     override val disguiseHowCalculator = "To reach the lock: type your secret code, then press =."
