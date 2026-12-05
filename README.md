@@ -23,7 +23,7 @@ https://github.com/hadinet1400/Pestoo/releases/latest
 
 - اندروید ۸.۰ (API 26) یا بالاتر
 - `versionCode` از شمارهٔ اجرای CI می‌آید، پس هر نسخهٔ جدید روی نسخهٔ قبلی **به‌روزرسانی** می‌شود
-- همهٔ بیلدها با یک کلید ثابت امضا می‌شوند: `android/signing/pestoo-release.jks` با alias `ir.pestoo.mayket`
+- همهٔ بیلدها با یک کلید ثابت امضا می‌شوند: `android/signing/pestoo-release.jks` با alias `ir.pestoo.myket`
 
 > ⚠️ این کلید تست است و رمزش داخل مخزن است. قبل از انتشار واقعی در مایکت، یک کلید تازه بساز، آن را خصوصی نگه دار و `signingConfigs` را به آن وصل کن. اگر کلید عوض شود، کاربران باید برنامه را حذف و دوباره نصب کنند.
 

@@ -49,7 +49,7 @@ android {
             if (storeFileRef.exists()) {
                 storeFile = storeFileRef
                 storePassword = envOrNull("PESTOO_STORE_PASSWORD") ?: "pestoo-test-store"
-                keyAlias = envOrNull("PESTOO_KEY_ALIAS") ?: "ir.pestoo.mayket"
+                keyAlias = envOrNull("PESTOO_KEY_ALIAS") ?: "ir.pestoo.myket"
                 // PKCS12 (the keytool default) ignores -keypass and protects
                 // the key with the store password, so both must match here.
                 keyPassword = envOrNull("PESTOO_KEY_PASSWORD")

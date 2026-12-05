@@ -57,10 +57,10 @@ jobs:
             mkdir -p android/signing
             keytool -genkeypair -v \
               -keystore android/signing/pestoo-release.jks \
-              -alias ir.pestoo.mayket \
+              -alias ir.pestoo.myket \
               -keyalg RSA -keysize 2048 -validity 10950 \
               -storepass pestoo-test-store -keypass pestoo-test-key \
-              -dname "CN=Pestoo, OU=Android, O=Pestoo, L=Tehran, C=IR"
+              -dname "CN=ir.pestoo.myket, OU=Android, O=Pestoo, L=Tehran, C=IR"
             git config user.name "ci"
             git config user.email "ci@localhost"
             git add -f android/signing/pestoo-release.jks
