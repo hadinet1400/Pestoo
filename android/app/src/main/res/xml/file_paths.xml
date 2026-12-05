@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
+    <!-- Decrypted media for in-app playback and "open with". -->
     <cache-path name="preview" path="preview/" />
+    <!-- Outgoing .pestoo packages. Without this entry getUriForFile throws,
+         which is why sharing a file used to fail silently. -->
+    <cache-path name="transfer" path="transfer/" />
 </paths>

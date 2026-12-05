@@ -107,6 +107,10 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     var disguiseCode by mutableStateOf("")
         private set
 
+    /** A .pestoo file handed over by another app, waiting to be imported. */
+    var pendingImport by mutableStateOf<Uri?>(null)
+        private set
+
     private var backgroundedAt: Long? = null
 
     init {
@@ -127,6 +131,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 disguiseEnabled -> Stage.Disguise
                 else -> Stage.Locked
             }
+            checkIncomingPackage()
         }
     }
 
@@ -263,6 +268,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onReturnForeground() {
+        checkIncomingPackage()
         val hiddenAt = backgroundedAt ?: return
         backgroundedAt = null
         if (System.currentTimeMillis() - hiddenAt > AUTO_LOCK_MS &&
@@ -286,11 +292,31 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         runCatching { LauncherIcons.apply(getApplication(), type, disguiseEnabled) }
     }
 
-    /** The how-to-reach-the-lock guide is shown once per disguise type. */
-    fun shouldShowGuide(): Boolean = disguiseEnabled && !prefs.guideSeen(disguiseType)
+    /**
+     * Copies a package that another app shared with us into our own cache.
+     * The read grant from the sending app does not survive until unlock, so the
+     * bytes are taken now and imported later.
+     */
+    fun checkIncomingPackage() {
+        val uri = ir.pestoo.vault.IncomingPackage.uri ?: return
+        ir.pestoo.vault.IncomingPackage.uri = null
+        viewModelScope.launch {
+            val cached = withContext(Dispatchers.IO) {
+                runCatching {
+                    val dir = File(getApplication<Application>().cacheDir, "incoming")
+                        .apply { mkdirs() }
+                    val target = File(dir, "incoming.pestoo")
+                    getApplication<Application>().contentResolver.openInputStream(uri)
+                        ?.use { input -> target.outputStream().use { input.copyTo(it) } }
+                    target
+                }.getOrNull()
+            }
+            if (cached != null) pendingImport = Uri.fromFile(cached)
+        }
+    }
 
-    fun markGuideSeen() {
-        prefs.markGuideSeen(disguiseType)
+    fun consumePendingImport() {
+        pendingImport = null
     }
 
     fun rotateRecoveryCode(passcode: String): String? {

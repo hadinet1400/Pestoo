@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import ir.pestoo.vault.crypto.Crypto
+import ir.pestoo.vault.crypto.DecryptingInputStream
+import ir.pestoo.vault.crypto.EncryptingOutputStream
 import ir.pestoo.vault.crypto.KeyEnvelope
 import org.json.JSONArray
 import org.json.JSONObject
@@ -13,8 +15,6 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.util.UUID
 import javax.crypto.Cipher
-import javax.crypto.CipherInputStream
-import javax.crypto.CipherOutputStream
 
 /**
  * The whole vault on disk.
@@ -189,15 +189,15 @@ class VaultRepository(context: Context) {
                 val iv = Crypto.randomBytes(Crypto.IV_BYTES)
                 fileOut.write(iv)
                 val cipher = Crypto.cipher(Cipher.ENCRYPT_MODE, key, iv, fileAad(id))
-                CipherOutputStream(fileOut, cipher).use { sink ->
-                    val buffer = ByteArray(BUFFER_SIZE)
-                    while (true) {
-                        val read = source.read(buffer)
-                        if (read <= 0) break
-                        sink.write(buffer, 0, read)
-                        written += read
-                    }
+                val sink = EncryptingOutputStream(fileOut, cipher)
+                val buffer = ByteArray(BUFFER_SIZE)
+                while (true) {
+                    val read = source.read(buffer)
+                    if (read <= 0) break
+                    sink.write(buffer, 0, read)
+                    written += read
                 }
+                sink.close()
             }
         }
 
@@ -235,8 +235,8 @@ class VaultRepository(context: Context) {
             if (header[0] != Crypto.VERSION) throw IOException("BLOB_VERSION")
             val iv = header.copyOfRange(1, header.size)
             val cipher = Crypto.cipher(Cipher.DECRYPT_MODE, requireKey(), iv, fileAad(file.id))
-            CipherInputStream(input, cipher).use { plain ->
-                FileOutputStream(target).use { out -> plain.copyTo(out, BUFFER_SIZE) }
+            FileOutputStream(target).use { out ->
+                DecryptingInputStream(input, cipher).copyTo(out, BUFFER_SIZE)
             }
         }
         return target
@@ -268,7 +268,8 @@ class VaultRepository(context: Context) {
             if (header[0] != Crypto.VERSION) throw IOException("BLOB_VERSION")
             val iv = header.copyOfRange(1, header.size)
             val cipher = Crypto.cipher(Cipher.DECRYPT_MODE, requireKey(), iv, fileAad(file.id))
-            CipherInputStream(input, cipher).use { plain -> plain.copyTo(sink, BUFFER_SIZE) }
+            // Explicit doFinal() inside the wrapper is what verifies the tag.
+            DecryptingInputStream(input, cipher).copyTo(sink, BUFFER_SIZE)
         }
     }
 
@@ -293,7 +294,7 @@ class VaultRepository(context: Context) {
                 val iv = Crypto.randomBytes(Crypto.IV_BYTES)
                 fileOut.write(iv)
                 val cipher = Crypto.cipher(Cipher.ENCRYPT_MODE, key, iv, fileAad(id))
-                val sink = CipherOutputStream(NonClosingStream(fileOut), cipher)
+                val sink = EncryptingOutputStream(fileOut, cipher)
                 val buffer = ByteArray(BUFFER_SIZE)
                 while (true) {
                     val read = plain.read(buffer)
@@ -301,10 +302,11 @@ class VaultRepository(context: Context) {
                     sink.write(buffer, 0, read)
                     written += read
                 }
-                // Closing finalises the GCM tag without closing the file stream.
+                // Writes the final block and the authentication tag.
                 sink.close()
             }
         } catch (error: Exception) {
+            // A failed import must not leave a half-written blob behind.
             target.delete()
             throw error
         }
@@ -321,13 +323,6 @@ class VaultRepository(context: Context) {
         )
         updateMeta { it.copy(files = it.files + file) }
         return file
-    }
-
-    private class NonClosingStream(private val inner: java.io.OutputStream) : java.io.OutputStream() {
-        override fun write(b: Int) = inner.write(b)
-        override fun write(b: ByteArray, off: Int, len: Int) = inner.write(b, off, len)
-        override fun flush() = inner.flush()
-        override fun close() = inner.flush()
     }
 
     // ------------------------------------------------------------- folders

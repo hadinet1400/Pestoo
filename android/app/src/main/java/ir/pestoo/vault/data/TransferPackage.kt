@@ -1,46 +1,42 @@
 package ir.pestoo.vault.data
 
 import ir.pestoo.vault.crypto.Crypto
+import ir.pestoo.vault.crypto.DecryptingInputStream
+import ir.pestoo.vault.crypto.EncryptingOutputStream
 import org.json.JSONObject
 import java.io.File
-import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
-import java.util.UUID
 import javax.crypto.Cipher
-import javax.crypto.CipherInputStream
-import javax.crypto.CipherOutputStream
 
 /**
  * Offline transfer of a single file.
  *
- * The idea: a file leaves the vault as a `.pestoo` package that is encrypted
- * with a passphrase the sender chooses. That package can travel over any
- * channel — Telegram, Bluetooth, a USB stick — because whoever intercepts it
- * still needs the passphrase, which the sender shares separately.
- *
- * This is deliberately server-free: nothing has to be uploaded anywhere for
- * two users to exchange a file, which keeps the "your data never leaves your
- * phone" promise intact.
+ * A file leaves the vault as a `.pestoo` package locked with a passphrase the
+ * sender chooses, so it can travel over any messenger. The recipient opens the
+ * package inside Pestoo with that passphrase.
  *
  * Package layout:
- *   "PESTOO1"            7-byte magic
- *   headerLength         4 bytes, big-endian
- *   header               JSON: name, mime, salt, iterations
- *   iv                   12 bytes
- *   ciphertext           AES-256-GCM of the original bytes
+ *   "PESTOO1"       7 bytes, magic + format version
+ *   headerLength    4 bytes, big-endian
+ *   header          JSON: name, mime, salt, iterations
+ *   iv              12 bytes
+ *   ciphertext      AES-256-GCM of the original bytes, tag at the end
  */
 object TransferPackage {
 
     private val MAGIC = "PESTOO1".toByteArray(Charsets.US_ASCII)
-    private const val BUFFER = 64 * 1024
     private val AAD = "pestoo:v1:transfer".toByteArray()
+    private const val MAX_HEADER = 64 * 1024
+    const val EXTENSION = "pestoo"
+    const val MIME = "application/x-pestoo"
 
-    fun isPackage(name: String): Boolean = name.endsWith(".pestoo", ignoreCase = true)
+    fun isPackage(name: String?): Boolean =
+        name != null && name.endsWith(".$EXTENSION", ignoreCase = true)
 
-    /** Streams the decrypted content straight into an encrypted package. */
+    /** Writes the package for [file] into [out]. */
     fun export(
         repository: VaultRepository,
         file: VaultFile,
@@ -66,17 +62,23 @@ object TransferPackage {
             out.write(iv)
 
             val cipher = Crypto.cipher(Cipher.ENCRYPT_MODE, exportKey, iv, AAD)
-            // CipherOutputStream must be closed to flush the GCM tag, but that
-            // would close the caller's stream too — hence the shield wrapper.
-            val sink = CipherOutputStream(NonClosingOutputStream(out), cipher)
-            repository.copyDecryptedTo(file, sink)
-            sink.close()
+            // Two layers: the vault blob is decrypted, then re-encrypted with
+            // the transfer passphrase, streaming through memory in 64 kB chunks.
+            val encrypting = EncryptingOutputStream(out, cipher)
+            repository.copyDecryptedTo(file, encrypting)
+            encrypting.close()
+            out.flush()
         } finally {
             Crypto.wipe(exportKey)
         }
     }
 
-    /** Reads a package and stores it in the vault under a fresh id. */
+    /**
+     * Reads a package and stores its content in the vault.
+     *
+     * A wrong passphrase fails at the end of the stream when the tag is checked,
+     * so the partially written blob is deleted instead of being kept.
+     */
     fun import(
         repository: VaultRepository,
         input: InputStream,
@@ -90,7 +92,7 @@ object TransferPackage {
         val lengthBytes = ByteArray(4)
         readFully(input, lengthBytes)
         val headerLength = bytesToInt(lengthBytes)
-        if (headerLength <= 0 || headerLength > 64 * 1024) throw IOException("BAD_HEADER")
+        if (headerLength <= 0 || headerLength > MAX_HEADER) throw IOException("BAD_HEADER")
 
         val headerBytes = ByteArray(headerLength)
         readFully(input, headerBytes)
@@ -109,10 +111,10 @@ object TransferPackage {
         val exportKey = Crypto.deriveKey(passphrase, salt, iterations)
         return try {
             val decryptCipher = Crypto.cipher(Cipher.DECRYPT_MODE, exportKey, iv, AAD)
-            val plain = CipherInputStream(input, decryptCipher)
+            val plain = DecryptingInputStream(input, decryptCipher)
             repository.storeFromStream(plain, name, mime, folderId)
         } catch (error: Exception) {
-            // Wrong passphrase and a corrupted package look the same on purpose.
+            // Wrong passphrase and a corrupted package are indistinguishable.
             throw IOException("IMPORT_FAILED", error)
         } finally {
             Crypto.wipe(exportKey)
@@ -140,19 +142,24 @@ object TransferPackage {
             offset += read
         }
     }
-
-    private class NonClosingOutputStream(private val inner: OutputStream) : OutputStream() {
-        override fun write(b: Int) = inner.write(b)
-        override fun write(b: ByteArray, off: Int, len: Int) = inner.write(b, off, len)
-        override fun flush() = inner.flush()
-        override fun close() = inner.flush()
-    }
 }
 
-/** Writes a package into the app cache so it can be shared with an Intent. */
+/**
+ * Writes a package into the share cache and returns it.
+ *
+ * The name is sanitised and always ends in `.pestoo`, so the receiving app
+ * shows a recognisable file and Pestoo can pick it up again.
+ */
 fun VaultRepository.exportToCache(file: VaultFile, passphrase: String, cacheDir: File): File {
-    val safeName = file.name.substringBeforeLast('.').ifBlank { "file" }
-    val target = File(cacheDir, "$safeName.pestoo")
+    val base = file.name.substringBeforeLast('.').ifBlank { "file" }
+        .replace(Regex("[^\\p{L}\\p{N}._ -]"), "_")
+        .take(60)
+    var target = File(cacheDir, "$base.${TransferPackage.EXTENSION}")
+    var counter = 1
+    while (target.exists()) {
+        target = File(cacheDir, "$base ($counter).${TransferPackage.EXTENSION}")
+        counter += 1
+    }
     target.parentFile?.mkdirs()
     FileOutputStream(target).use { out ->
         TransferPackage.export(this, file, passphrase, out)
@@ -160,7 +167,7 @@ fun VaultRepository.exportToCache(file: VaultFile, passphrase: String, cacheDir:
     return target
 }
 
-/** Reads a picked `.pestoo` document straight out of its content Uri. */
+/** Reads a picked or shared `.pestoo` document into the vault. */
 fun VaultRepository.importFrom(
     input: InputStream,
     passphrase: String,

@@ -99,6 +99,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Switch
+import androidx.compose.foundation.combinedClickable
 
 private fun iconFor(kind: FileKind): Int = when (kind) {
     FileKind.IMAGE -> R.drawable.ic_image
@@ -153,6 +154,7 @@ fun VaultScreen(
     var importOpen by remember { mutableStateOf(false) }
     var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
     var moreOpen by remember { mutableStateOf(false) }
+    var actionFor by remember { mutableStateOf<VaultFile?>(null) }
 
     // Deleting the user's own photos must go through the OS dialog. The picked
     // URIs are DocumentsProvider URIs, so they must be mapped back to MediaStore
@@ -203,6 +205,16 @@ fun VaultScreen(
         if (uri != null) {
             pendingImportUri = uri
             importOpen = true
+        }
+    }
+
+    // A package shared from a messenger opens the import sheet by itself.
+    LaunchedEffect(vm.pendingImport) {
+        val incoming = vm.pendingImport
+        if (incoming != null) {
+            pendingImportUri = incoming
+            importOpen = true
+            vm.consumePendingImport()
         }
     }
 
@@ -432,6 +444,7 @@ fun VaultScreen(
                             vm = vm,
                             file = file,
                             locale = vm.locale,
+                            onLongClick = { actionFor = file },
                             onClick = {
                                 val index = mediaFiles.indexOfFirst { it.id == file.id }
                                 if (index >= 0) viewerIndex = index else detail = file
@@ -449,6 +462,7 @@ fun VaultScreen(
                         FileRow(
                             file = file,
                             locale = vm.locale,
+                            onLongClick = { actionFor = file },
                             onClick = {
                                 val index = mediaFiles.indexOfFirst { it.id == file.id }
                                 if (index >= 0) viewerIndex = index else detail = file
@@ -531,6 +545,18 @@ fun VaultScreen(
                 folders = vm.folders,
                 onTransfer = { transferFor = file },
                 onDismiss = { detail = null },
+            )
+        }
+
+        actionFor?.let { file ->
+            FileActionSheet(
+                vm = vm,
+                file = file,
+                mediaFiles = mediaFiles,
+                onOpen = { index -> viewerIndex = index },
+                onDetails = { detail = file },
+                onTransfer = { transferFor = file },
+                onDismiss = { actionFor = null },
             )
         }
 
@@ -712,7 +738,14 @@ private fun FolderCard(folder: VaultFolder, onClick: () -> Unit) {
 }
 
 @Composable
-private fun FileRow(file: VaultFile, locale: AppLocale, onClick: () -> Unit) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun FileRow(
+    file: VaultFile,
+    locale: AppLocale,
+    onLongClick: () -> Unit,
+    onClick: () -> Unit,
+) {
     val kind = detectKind(file.mime, file.name)
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -720,7 +753,7 @@ private fun FileRow(file: VaultFile, locale: AppLocale, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick),
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
@@ -972,10 +1005,13 @@ private fun DetailLine(label: String, value: String) {
 
 /** Grid cell with a real decrypted thumbnail for images and videos. */
 @Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
 private fun FileTile(
     vm: VaultViewModel,
     file: VaultFile,
     locale: AppLocale,
+    onLongClick: () -> Unit,
     onClick: () -> Unit,
 ) {
     val kind = detectKind(file.mime, file.name)
@@ -995,7 +1031,7 @@ private fun FileTile(
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(12.dp))
-                .clickable(onClick = onClick),
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick),
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 val image = thumb
@@ -1222,6 +1258,104 @@ private fun MoreActionsSheet(
                 androidx.compose.material3.Switch(
                     checked = deleteOriginals,
                     onCheckedChange = { onToggleMove() },
+                )
+            }
+        }
+
+        TextButtonRow(text = strings.cancel, onClick = onDismiss)
+    }
+}
+
+/**
+ * Long-press actions for a single file.
+ *
+ * The sheet keeps every destructive action one tap away but never hidden: the
+ * delete button is last and coloured, so a long press cannot accidentally
+ * destroy something.
+ */
+@Composable
+private fun FileActionSheet(
+    vm: VaultViewModel,
+    file: VaultFile,
+    mediaFiles: List<VaultFile>,
+    onOpen: (Int) -> Unit,
+    onDetails: () -> Unit,
+    onTransfer: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val strings = LocalStrings.current
+    val kind = detectKind(file.mime, file.name)
+    val mediaIndex = mediaFiles.indexOfFirst { it.id == file.id }
+
+    ModalSheet(onDismiss = onDismiss) {
+        SheetHandle()
+        Text(
+            text = file.name,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = "${formatBytes(file.size, vm.locale == AppLocale.FA)}  ·  ${formatDate(file.modifiedAt, vm.locale)}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (mediaIndex >= 0) {
+                SecondaryButton(
+                    text = strings.openFile,
+                    onClick = {
+                        onOpen(mediaIndex)
+                        onDismiss()
+                    },
+                )
+            }
+            SecondaryButton(
+                text = strings.detailTitle,
+                onClick = {
+                    onDetails()
+                    onDismiss()
+                },
+            )
+            SecondaryButton(
+                text = if (file.favorite) strings.favoriteRemove else strings.favoriteAdd,
+                onClick = {
+                    vm.toggleFavorite(file.id)
+                    onDismiss()
+                },
+            )
+            SecondaryButton(
+                text = strings.transfer,
+                onClick = {
+                    onTransfer()
+                    onDismiss()
+                },
+            )
+            if (file.deletedAt != null) {
+                SecondaryButton(
+                    text = strings.restore,
+                    onClick = {
+                        vm.restoreFile(file.id)
+                        onDismiss()
+                    },
+                )
+                PrimaryButton(
+                    text = strings.delete,
+                    danger = true,
+                    onClick = {
+                        vm.purgeFile(file.id)
+                        onDismiss()
+                    },
+                )
+            } else {
+                PrimaryButton(
+                    text = strings.delete,
+                    danger = true,
+                    onClick = {
+                        vm.trashFile(file.id)
+                        onDismiss()
+                    },
                 )
             }
         }

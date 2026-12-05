@@ -133,6 +133,7 @@ interface Strings {
 
     // --- in-disguise guide ---
     val moreActions: String
+    val openFile: String
     val guideTitle: String
     val guideNote: String
     val guideCalcSteps: String
@@ -397,6 +398,7 @@ object Fa : Strings {
         "برای هر پرسشی دربارهٔ حریم خصوصی از مسیر «تنظیمات ← درباره» و ایمیل پشتیبانی با ما در تماس باش."
     override val privacyUpdated = "آخرین به‌روزرسانی: آذر ۱۴۰۴"
     override val moreActions = "کارهای بیشتر"
+    override val openFile = "باز کردن"
     override val guideTitle = "چطور وارد مخزن شوی؟"
     override val guideNote = "این راهنما فقط یک بار نشان داده می‌شود. رمز ورودت را جدا نگه دار."
     override val guideCalcSteps =
@@ -664,6 +666,7 @@ object En : Strings {
         "For any privacy question, reach us from Settings → About or the support email."
     override val privacyUpdated = "Last updated: December 2026"
     override val moreActions = "More actions"
+    override val openFile = "Open"
     override val guideTitle = "How to open the vault"
     override val guideNote = "This guide is shown once. Keep your passcode somewhere separate."
     override val guideCalcSteps =

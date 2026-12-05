@@ -57,26 +57,26 @@ import java.util.GregorianCalendar
  * gesture that only the owner knows about (three taps on the title, then the
  * secret code). Nothing on screen hints that a vault exists behind it.
  */
+/**
+ * The cover screen.
+ *
+ * No guide is ever drawn here: this is exactly what a stranger sees when they
+ * open the app, so any hint on it would give the disguise away. The instructions
+ * live inside Settings, which can only be reached after unlocking.
+ */
 @Composable
 fun DisguiseScreen(
     type: DisguiseType,
     secretCode: String,
     locale: AppLocale,
-    showGuide: Boolean,
-    onGuideDismiss: () -> Unit,
     onReveal: () -> Unit,
 ) {
-    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-        when (type) {
-            DisguiseType.CALENDAR -> CalendarScreen(secretCode, locale, onReveal)
-            DisguiseType.NOTES -> NotesScreen(secretCode, onReveal)
-            DisguiseType.FLASHLIGHT -> FlashlightScreen(secretCode, onReveal)
-            DisguiseType.TIMER -> TimerScreen(secretCode, onReveal)
-            else -> CalculatorScreen(secretCode = secretCode, onReveal = onReveal)
-        }
-        if (showGuide) {
-            DisguiseGuide(type = type, onDismiss = onGuideDismiss)
-        }
+    when (type) {
+        DisguiseType.CALENDAR -> CalendarScreen(secretCode, locale, onReveal)
+        DisguiseType.NOTES -> NotesScreen(secretCode, onReveal)
+        DisguiseType.FLASHLIGHT -> FlashlightScreen(secretCode, onReveal)
+        DisguiseType.TIMER -> TimerScreen(secretCode, onReveal)
+        else -> CalculatorScreen(secretCode = secretCode, onReveal = onReveal)
     }
 }
 
