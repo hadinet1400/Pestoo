@@ -340,7 +340,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         if (stage == Stage.Vault || stage == Stage.Settings) lock()
     }
 
-    fun setAutoLockDelay(delay: AutoLockDelay) {
+    fun updateAutoLockDelay(delay: AutoLockDelay) {
         autoLockDelay = delay
         prefs.autoLockDelay = delay
     }

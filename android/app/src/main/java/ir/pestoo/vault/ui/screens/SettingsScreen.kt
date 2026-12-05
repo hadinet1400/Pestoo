@@ -215,17 +215,17 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
                         FilterChip(
                             text = strings.autoLockImmediate,
                             selected = vm.autoLockDelay == AutoLockDelay.IMMEDIATE,
-                            onClick = { vm.setAutoLockDelay(AutoLockDelay.IMMEDIATE) },
+                            onClick = { vm.updateAutoLockDelay(AutoLockDelay.IMMEDIATE) },
                         )
                         FilterChip(
                             text = strings.autoLock30,
                             selected = vm.autoLockDelay == AutoLockDelay.THIRTY_SECONDS,
-                            onClick = { vm.setAutoLockDelay(AutoLockDelay.THIRTY_SECONDS) },
+                            onClick = { vm.updateAutoLockDelay(AutoLockDelay.THIRTY_SECONDS) },
                         )
                         FilterChip(
                             text = strings.autoLock60,
                             selected = vm.autoLockDelay == AutoLockDelay.ONE_MINUTE,
-                            onClick = { vm.setAutoLockDelay(AutoLockDelay.ONE_MINUTE) },
+                            onClick = { vm.updateAutoLockDelay(AutoLockDelay.ONE_MINUTE) },
                         )
                     }
                 }
