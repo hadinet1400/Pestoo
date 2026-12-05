@@ -469,14 +469,28 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun changePasscode(newPasscode: String, recoveryCode: String, onDone: (Boolean) -> Unit) {
+    /**
+     * Returns null on success, or a short reason the sheet can show:
+     * WRONG_CURRENT, TOO_SHORT or STORAGE.
+     */
+    fun changePasscode(
+        currentPasscode: String,
+        newPasscode: String,
+        onDone: (String?) -> Unit,
+    ) {
         viewModelScope.launch {
-            try {
-                withContext(Dispatchers.IO) { repository.changePasscode(newPasscode, recoveryCode) }
-                onDone(true)
-            } catch (_: Exception) {
-                onDone(false)
+            val result = withContext(Dispatchers.IO) {
+                runCatching { repository.changePasscode(currentPasscode, newPasscode) }
+                    .fold(
+                        onSuccess = { ok -> if (ok) null else "WRONG_CURRENT" },
+                        onFailure = { error ->
+                            if (error.message == "PASSCODE_TOO_SHORT") "TOO_SHORT" else "STORAGE"
+                        },
+                    )
             }
+            // Keep the stored lock method in step with the new secret.
+            prefs.lockMethod = lockMethod
+            onDone(result)
         }
     }
 

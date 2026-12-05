@@ -132,6 +132,11 @@ interface Strings {
     val privacyUpdated: String
 
     // --- in-disguise guide ---
+    val newPasscodeLabel: String
+    val next: String
+    val passcodeChanged: String
+    val passcodeWrongCurrent: String
+    val passcodeChangeFailed: String
     val moreActions: String
     val openFile: String
     val guideTitle: String
@@ -397,6 +402,11 @@ object Fa : Strings {
     override val privacyContactBody =
         "برای هر پرسشی دربارهٔ حریم خصوصی از مسیر «تنظیمات ← درباره» و ایمیل پشتیبانی با ما در تماس باش."
     override val privacyUpdated = "آخرین به‌روزرسانی: آذر ۱۴۰۴"
+    override val newPasscodeLabel = "رمز جدید"
+    override val next = "بعدی"
+    override val passcodeChanged = "رمز با موفقیت تغییر کرد"
+    override val passcodeWrongCurrent = "رمز فعلی درست نیست"
+    override val passcodeChangeFailed = "تغییر رمز انجام نشد"
     override val moreActions = "کارهای بیشتر"
     override val openFile = "باز کردن"
     override val guideTitle = "چطور وارد مخزن شوی؟"
@@ -665,6 +675,11 @@ object En : Strings {
     override val privacyContactBody =
         "For any privacy question, reach us from Settings → About or the support email."
     override val privacyUpdated = "Last updated: December 2026"
+    override val newPasscodeLabel = "New passcode"
+    override val next = "Next"
+    override val passcodeChanged = "Passcode changed"
+    override val passcodeWrongCurrent = "Current passcode is wrong"
+    override val passcodeChangeFailed = "Could not change the passcode"
     override val moreActions = "More actions"
     override val openFile = "Open"
     override val guideTitle = "How to open the vault"

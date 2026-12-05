@@ -64,6 +64,57 @@ data class KeyEnvelope(
             }
         }
 
+        /**
+         * Re-wraps the data key with a new passcode, keeping the existing salt
+         * and the existing recovery wrap untouched.
+         *
+         * The previous implementation called wrap(), which generated a fresh
+         * salt; the recovery key is derived from that salt, so changing a
+         * passcode silently invalidated the recovery code on the user's paper.
+         */
+        fun withNewPasscode(
+            envelope: KeyEnvelope,
+            dataKey: ByteArray,
+            newPasscode: String,
+        ): KeyEnvelope {
+            val passKey = Crypto.deriveKey(newPasscode, envelope.salt, envelope.iterations)
+            try {
+                return envelope.copy(
+                    wrappedDataKey = Crypto.encrypt(dataKey, passKey, WRAP_AAD.toByteArray()),
+                )
+            } finally {
+                Crypto.wipe(passKey)
+            }
+        }
+
+        /** Same salt and same passcode, brand new recovery code. */
+        fun withNewRecoveryCode(
+            envelope: KeyEnvelope,
+            dataKey: ByteArray,
+            passcode: String,
+            newRecoveryCode: String,
+        ): KeyEnvelope {
+            val passKey = Crypto.deriveKey(passcode, envelope.salt, envelope.iterations)
+            val recKey = Crypto.deriveKey(
+                Crypto.normalizeRecoveryCode(newRecoveryCode),
+                envelope.salt,
+                envelope.iterations,
+            )
+            try {
+                return envelope.copy(
+                    wrappedDataKey = Crypto.encrypt(dataKey, passKey, WRAP_AAD.toByteArray()),
+                    wrappedRecoveryKey = Crypto.encrypt(
+                        dataKey,
+                        recKey,
+                        RECOVERY_AAD.toByteArray(),
+                    ),
+                )
+            } finally {
+                Crypto.wipe(passKey)
+                Crypto.wipe(recKey)
+            }
+        }
+
         fun unwrap(envelope: KeyEnvelope, passcode: String): ByteArray {
             val key = Crypto.deriveKey(passcode, envelope.salt, envelope.iterations)
             try {

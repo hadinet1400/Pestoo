@@ -394,81 +394,147 @@ private fun RecoveryInput(onSubmit: (String) -> Unit) {
     }
 }
 
+/**
+ * Changing the lock secret.
+ *
+ * Three explicit steps — current, new, repeat — instead of one field and a
+ * recovery code. The old version asked for the recovery code, which most users
+ * never wrote down, so changing the passcode looked broken.
+ */
 @Composable
 fun ChangePasscodeSheet(
     method: LockMethod,
     onDismiss: () -> Unit,
-    onSubmit: (String, String) -> Unit,
+    onSubmit: (current: String, next: String) -> Unit,
+    errorText: String? = null,
 ) {
     val strings = LocalStrings.current
+    var step by remember { mutableStateOf(0) }
+    var current by remember { mutableStateOf("") }
     var next by remember { mutableStateOf("") }
-    var typedPin by remember { mutableStateOf("") }
-    var recovery by remember { mutableStateOf("") }
-    var usePattern by remember { mutableStateOf(method == LockMethod.PATTERN) }
+    var repeat by remember { mutableStateOf("") }
+    var localError by remember { mutableStateOf<String?>(null) }
 
-    val newSecret = if (usePattern) next else typedPin
+    val shown = when (step) {
+        0 -> current
+        1 -> next
+        else -> repeat
+    }
+
+    fun accept(value: String) {
+        localError = null
+        when (step) {
+            0 -> {
+                current = value
+                step = 1
+            }
+            1 -> {
+                if (value.length < MIN_SECRET) {
+                    localError = strings.passcodeTooShort
+                    return
+                }
+                next = value
+                step = 2
+            }
+            else -> {
+                if (value != next) {
+                    localError = strings.passcodeMismatch
+                    step = 1
+                    next = ""
+                    repeat = ""
+                    return
+                }
+                repeat = value
+                onSubmit(current, next)
+            }
+        }
+    }
 
     ir.pestoo.vault.ui.ModalSheet(onDismiss = onDismiss) {
         ir.pestoo.vault.ui.SheetHandle()
         Text(strings.changePasscode, style = MaterialTheme.typography.headlineSmall)
 
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FilterChip(
-                text = strings.methodPin,
-                selected = !usePattern,
-                onClick = { usePattern = false },
-            )
-            FilterChip(
-                text = strings.methodPattern,
-                selected = usePattern,
-                onClick = { usePattern = true },
-            )
+        Text(
+            text = when (step) {
+                0 -> strings.currentPasscodeLabel
+                1 -> strings.newPasscodeLabel
+                else -> strings.confirmLabel
+            },
+            style = MaterialTheme.typography.titleMedium,
+        )
+
+        // A progress hint so the user always knows which of the three steps
+        // they are on.
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(3) { index ->
+                Box(
+                    modifier = Modifier
+                        .size(width = if (index == step) 22.dp else 8.dp, height = 6.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(
+                            if (index <= step) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.outlineVariant,
+                        ),
+                )
+            }
         }
 
-        if (usePattern) {
+        if (method == LockMethod.PATTERN) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                PatternLock(onComplete = { next = it })
-                if (next.isNotEmpty()) {
+                PatternLock(onComplete = ::accept)
+                if (shown.isNotEmpty()) {
                     Text(
-                        strings.confirmPattern,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = "•".repeat(shown.length),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
                     )
                 }
             }
         } else {
             PinEntry(
-                value = typedPin,
-                onDigit = { if (typedPin.length < 12) typedPin += it },
-                onBackspace = { if (typedPin.isNotEmpty()) typedPin = typedPin.dropLast(1) },
+                value = shown,
+                onDigit = { digit ->
+                    if (shown.length >= 12) return@PinEntry
+                    val updated = shown + digit
+                    if (step == 0) current = updated
+                    if (step == 1) next = updated
+                    if (step == 2) repeat = updated
+                },
+                onBackspace = {
+                    when (step) {
+                        0 -> current = current.dropLast(1)
+                        1 -> next = next.dropLast(1)
+                        else -> repeat = repeat.dropLast(1)
+                    }
+                },
             )
-        }
-
-        OutlinedTextField(
-            value = recovery,
-            onValueChange = { recovery = it.uppercase() },
-            singleLine = true,
-            label = { Text(strings.recoveryLabel) },
-            textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                keyboardType = KeyboardType.Ascii,
-            ),
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SecondaryButton(text = strings.cancel, onClick = onDismiss, modifier = Modifier.weight(1f))
             PrimaryButton(
-                text = strings.save,
-                onClick = { onSubmit(newSecret, recovery) },
-                enabled = newSecret.length >= MIN_SECRET && recovery.isNotBlank(),
-                modifier = Modifier.weight(1f),
+                text = strings.next,
+                enabled = shown.length >= MIN_SECRET,
+                onClick = { accept(shown) },
             )
         }
+
+        val message = localError ?: errorText
+        message?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+
+        if (step > 0) {
+            TextButtonRow(
+                text = strings.back,
+                onClick = {
+                    localError = null
+                    step -= 1
+                    if (step < 1) next = ""
+                    repeat = ""
+                },
+            )
+        }
+        TextButtonRow(text = strings.cancel, onClick = onDismiss)
     }
 }
 

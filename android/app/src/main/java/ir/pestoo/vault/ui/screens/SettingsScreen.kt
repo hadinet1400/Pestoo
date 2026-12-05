@@ -63,6 +63,7 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
     var disguiseSheet by remember { mutableStateOf(false) }
     var biometricError by remember { mutableStateOf<String?>(null) }
     var guidanceFor by remember { mutableStateOf<DisguiseType?>(null) }
+    var passcodeError by remember { mutableStateOf<String?>(null) }
 
     if (panel == Panel.PRIVACY) {
         PrivacyScreen(onBack = { panel = Panel.MAIN })
@@ -209,9 +210,25 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
     if (passcodeSheet) {
         ChangePasscodeSheet(
             method = vm.lockMethod,
-            onDismiss = { passcodeSheet = false },
-            onSubmit = { passcode, recovery ->
-                vm.changePasscode(passcode, recovery) { ok -> if (ok) passcodeSheet = false }
+            errorText = passcodeError,
+            onDismiss = {
+                passcodeSheet = false
+                passcodeError = null
+            },
+            onSubmit = { current, next ->
+                passcodeError = null
+                vm.changePasscode(current, next) { failure ->
+                    if (failure == null) {
+                        passcodeSheet = false
+                        vm.showMessage(strings.passcodeChanged)
+                    } else {
+                        passcodeError = when (failure) {
+                            "WRONG_CURRENT" -> strings.passcodeWrongCurrent
+                            "TOO_SHORT" -> strings.passcodeTooShort
+                            else -> strings.passcodeChangeFailed
+                        }
+                    }
+                }
             },
         )
     }

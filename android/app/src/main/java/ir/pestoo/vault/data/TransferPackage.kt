@@ -9,25 +9,39 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.zip.Deflater
+import java.util.zip.DeflaterOutputStream
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
 import javax.crypto.Cipher
 
 /**
  * Offline transfer of a single file.
  *
- * A file leaves the vault as a `.pestoo` package locked with a passphrase the
- * sender chooses, so it can travel over any messenger. The recipient opens the
- * package inside Pestoo with that passphrase.
+ * The pipeline for sending is:
+ *
+ *   vault blob ──decrypt──► original bytes ──gzip──► deflate ──AES-GCM──► .pestoo
+ *
+ * Compressing before encrypting is the only safe order: encrypted data is
+ * incompressible, so compressing afterwards would achieve nothing. The receiver
+ * reverses the same steps, so an image or video that does not compress simply
+ * travels at its original size.
  *
  * Package layout:
- *   "PESTOO1"       7 bytes, magic + format version
+ *   "PESTOO2"       7 bytes, magic + format version
  *   headerLength    4 bytes, big-endian
- *   header          JSON: name, mime, salt, iterations
+ *   header          JSON: name, mime, salt, iterations, compressed
  *   iv              12 bytes
- *   ciphertext      AES-256-GCM of the original bytes, tag at the end
+ *   ciphertext      AES-256-GCM of the (optionally gzipped) bytes, tag last
+ *
+ * The version byte changed from PESTOO1 to PESTOO2 when compression was added.
+ * Files made by the older build are still accepted, so a package someone sent
+ * last week does not stop working.
  */
 object TransferPackage {
 
-    private val MAGIC = "PESTOO1".toByteArray(Charsets.US_ASCII)
+    private val MAGIC_V2 = "PESTOO2".toByteArray(Charsets.US_ASCII)
+    private val MAGIC_V1 = "PESTOO1".toByteArray(Charsets.US_ASCII)
     private val AAD = "pestoo:v1:transfer".toByteArray()
     private const val MAX_HEADER = 64 * 1024
     const val EXTENSION = "pestoo"
@@ -36,7 +50,7 @@ object TransferPackage {
     fun isPackage(name: String?): Boolean =
         name != null && name.endsWith(".$EXTENSION", ignoreCase = true)
 
-    /** Writes the package for [file] into [out]. */
+    /** Writes a compressed, encrypted package for [file] into [out]. */
     fun export(
         repository: VaultRepository,
         file: VaultFile,
@@ -52,9 +66,10 @@ object TransferPackage {
                 put("mime", file.mime)
                 put("salt", android.util.Base64.encodeToString(salt, android.util.Base64.NO_WRAP))
                 put("iterations", Crypto.ITERATIONS)
+                put("compressed", true)
             }.toString().toByteArray(Charsets.UTF_8)
 
-            out.write(MAGIC)
+            out.write(MAGIC_V2)
             out.write(intToBytes(header.size))
             out.write(header)
 
@@ -62,10 +77,16 @@ object TransferPackage {
             out.write(iv)
 
             val cipher = Crypto.cipher(Cipher.ENCRYPT_MODE, exportKey, iv, AAD)
-            // Two layers: the vault blob is decrypted, then re-encrypted with
-            // the transfer passphrase, streaming through memory in 64 kB chunks.
+            // Layer order matters: encrypt the compressed stream, never the
+            // other way round.
             val encrypting = EncryptingOutputStream(out, cipher)
-            repository.copyDecryptedTo(file, encrypting)
+            val gzip = GZIPOutputStream(encrypting, BUFFER_SIZE).apply {
+                def.setLevel(Deflater.BEST_SPEED)
+            }
+            repository.copyDecryptedTo(file, gzip)
+            // Closing gzip flushes the deflate trailer, then encrypting.close()
+            // writes the final block and the GCM tag.
+            gzip.close()
             encrypting.close()
             out.flush()
         } finally {
@@ -85,9 +106,13 @@ object TransferPackage {
         passphrase: String,
         folderId: String?,
     ): VaultFile {
-        val magic = ByteArray(MAGIC.size)
+        val magic = ByteArray(MAGIC_V2.size)
         readFully(input, magic)
-        if (!magic.contentEquals(MAGIC)) throw IOException("NOT_A_PACKAGE")
+        val compressed = when {
+            magic.contentEquals(MAGIC_V2) -> true
+            magic.contentEquals(MAGIC_V1) -> false
+            else -> throw IOException("NOT_A_PACKAGE")
+        }
 
         val lengthBytes = ByteArray(4)
         readFully(input, lengthBytes)
@@ -104,6 +129,7 @@ object TransferPackage {
             android.util.Base64.NO_WRAP,
         )
         val iterations = header.optInt("iterations", Crypto.ITERATIONS)
+        val isGzip = compressed && header.optBoolean("compressed", false)
 
         val iv = ByteArray(Crypto.IV_BYTES)
         readFully(input, iv)
@@ -112,7 +138,8 @@ object TransferPackage {
         return try {
             val decryptCipher = Crypto.cipher(Cipher.DECRYPT_MODE, exportKey, iv, AAD)
             val plain = DecryptingInputStream(input, decryptCipher)
-            repository.storeFromStream(plain, name, mime, folderId)
+            val body: InputStream = if (isGzip) GZIPInputStream(plain, BUFFER_SIZE) else plain
+            repository.storeFromStream(body, name, mime, folderId)
         } catch (error: Exception) {
             // Wrong passphrase and a corrupted package are indistinguishable.
             throw IOException("IMPORT_FAILED", error)
@@ -142,6 +169,8 @@ object TransferPackage {
             offset += read
         }
     }
+
+    private const val BUFFER_SIZE = 64 * 1024
 }
 
 /**

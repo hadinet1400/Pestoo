@@ -103,30 +103,63 @@ class VaultRepository(context: Context) {
      * wrapping key is derived from it and the passcode is never stored.
      * Returns null when the passcode is wrong.
      */
+    /**
+     * Rotates the recovery code.
+     *
+     * The current passcode is required because the recovery wrap is derived
+     * from the same salt as the passcode wrap; without it we cannot re-wrap
+     * consistently. Returns null when the passcode is wrong.
+     */
     fun rotateRecoveryCode(currentPasscode: String): String? {
         val key = requireKey()
         val envelope = readEnvelope()
-        val verified = runCatching { KeyEnvelope.unwrap(envelope, currentPasscode) }.getOrNull()
-            ?: return null
-        val matches = verified.contentEquals(key)
-        Crypto.wipe(verified)
-        if (!matches) return null
+        if (!passcodeMatches(envelope, currentPasscode, key)) return null
 
         val nextCode = Crypto.generateRecoveryCode()
-        keysFile.writeText(KeyEnvelope.wrap(key, currentPasscode, nextCode).toJson())
+        val updated = KeyEnvelope.withNewRecoveryCode(
+            envelope = envelope,
+            dataKey = key,
+            passcode = currentPasscode,
+            newRecoveryCode = nextCode,
+        )
+        keysFile.writeText(updated.toJson())
         return nextCode
     }
 
-    fun changePasscode(newPasscode: String, recoveryCode: String) {
+    /**
+     * Changes the login passcode.
+     *
+     * The user proves ownership with the *current passcode*, not the recovery
+     * code: asking for a code they may never have written down is why changing
+     * the passcode appeared broken. The existing recovery code stays valid.
+     */
+    fun changePasscode(currentPasscode: String, newPasscode: String): Boolean {
+        require(newPasscode.length >= Crypto.MIN_PASSCODE) { "PASSCODE_TOO_SHORT" }
         val key = requireKey()
-        val supplied = KeyEnvelope.unwrapWithRecovery(readEnvelope(), recoveryCode)
-        try {
-            if (!supplied.contentEquals(key)) throw IllegalArgumentException("RECOVERY_MISMATCH")
-        } finally {
-            Crypto.wipe(supplied)
-        }
-        val envelope = KeyEnvelope.wrap(key, newPasscode, recoveryCode)
-        keysFile.writeText(envelope.toJson())
+        val envelope = readEnvelope()
+        if (!passcodeMatches(envelope, currentPasscode, key)) return false
+
+        val updated = KeyEnvelope.withNewPasscode(envelope, key, newPasscode)
+        keysFile.writeText(updated.toJson())
+        // Read the file back with the new passcode before reporting success, so
+        // a bad write cannot leave the vault unreachable.
+        val verify = KeyEnvelope.unwrap(KeyEnvelope.fromJson(keysFile.readText()), newPasscode)
+        val ok = verify.contentEquals(key)
+        Crypto.wipe(verify)
+        return ok
+    }
+
+    /** True when [candidate] unwraps the data key stored in [envelope]. */
+    private fun passcodeMatches(
+        envelope: KeyEnvelope,
+        candidate: String,
+        expectedKey: ByteArray,
+    ): Boolean {
+        val unwrapped = runCatching { KeyEnvelope.unwrap(envelope, candidate) }.getOrNull()
+            ?: return false
+        val matches = unwrapped.contentEquals(expectedKey)
+        Crypto.wipe(unwrapped)
+        return matches
     }
 
     fun lock() {
