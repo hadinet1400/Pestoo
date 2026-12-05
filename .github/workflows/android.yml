@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   build:
@@ -73,6 +74,23 @@ jobs:
              "$GITHUB_WORKSPACE/out/pestoo-myket-v${GITHUB_RUN_NUMBER}.apk"
           cp app/build/outputs/apk/generic/release/app-generic-release.apk \
              "$GITHUB_WORKSPACE/out/pestoo-v${GITHUB_RUN_NUMBER}.apk"
+
+      # Only the newest APK should exist: older artifacts pile up in the
+      # Actions tab and can be mistaken for the current build.
+      - name: Delete older build artifacts
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for page in 1 2 3 4 5; do
+            ids=$(gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100&page=$page" \
+              --jq ".artifacts[] | select(.workflow_run.id != ${{ github.run_id }}) | .id" || true)
+            [ -z "$ids" ] && break
+            for id in $ids; do
+              gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" || true
+            done
+          done
 
       # Public build logs are hard to read through the API, so the failure
       # output is pushed to a throwaway branch for inspection.
