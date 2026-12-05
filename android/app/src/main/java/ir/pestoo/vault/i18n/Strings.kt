@@ -163,6 +163,26 @@ interface Strings {
     val gameScore: String
     val gameOver: String
     val clockTitle: String
+    val converterTitle: String
+    val converterValue: String
+    val converterFrom: String
+    val converterTo: String
+    val converterResult: String
+    val batteryTitle: String
+    val batteryStatus: String
+    val batteryCharging: String
+    val batteryDischarging: String
+    val batteryNotCharging: String
+    val batteryFull: String
+    val batteryUnknown: String
+    val batteryTemperature: String
+    val batteryVoltage: String
+    val batteryHealth: String
+    val batteryHealthGood: String
+    val batteryHealthOverheat: String
+    val batteryHealthCold: String
+    val batteryHealthDead: String
+    val batteryTechnology: String
     val torchPermissionNeeded: String
     val torchPermissionBody: String
     val torchGrant: String
@@ -175,6 +195,8 @@ interface Strings {
     val customIconCreate: String
     val customIconCreated: String
     val customIconFailed: String
+    val customIconUnsupported: String
+    val customIconNameOnly: String
     val customIconHideMain: String
     val customIconHideMainHint: String
     val guideTitle: String
@@ -186,6 +208,8 @@ interface Strings {
     val guideTimerSteps: String
     val guideGameSteps: String
     val guideClockSteps: String
+    val guideConverterSteps: String
+    val guideBatterySteps: String
     val guideHiddenSteps: String
     val guideDismiss: String
     val guideReopen: String
@@ -482,6 +506,26 @@ object Fa : Strings {
     override val gameScore = "امتیاز"
     override val gameOver = "بازی تمام شد"
     override val clockTitle = "ساعت جهانی"
+    override val converterTitle = "مبدل واحد"
+    override val converterValue = "مقدار"
+    override val converterFrom = "از"
+    override val converterTo = "به"
+    override val converterResult = "نتیجه"
+    override val batteryTitle = "باتری"
+    override val batteryStatus = "وضعیت"
+    override val batteryCharging = "در حال شارژ"
+    override val batteryDischarging = "در حال مصرف"
+    override val batteryNotCharging = "شارژ نمی‌شود"
+    override val batteryFull = "پر"
+    override val batteryUnknown = "نامشخص"
+    override val batteryTemperature = "دما"
+    override val batteryVoltage = "ولتاژ"
+    override val batteryHealth = "سلامت"
+    override val batteryHealthGood = "سالم"
+    override val batteryHealthOverheat = "خیلی گرم"
+    override val batteryHealthCold = "خیلی سرد"
+    override val batteryHealthDead = "از کار افتاده"
+    override val batteryTechnology = "فناوری"
     override val torchPermissionNeeded = "برای روشن‌کردن چراغ گوشی"
     override val torchPermissionBody =
         "اندروید برای کنترل چراغ فلاش، مجوز دوربین می‌خواهد. پستو هیچ‌وقت دوربین را باز نمی‌کند و عکسی نمی‌گیرد؛ این مجوز فقط برای روشن‌کردن چراغ است."
@@ -496,7 +540,11 @@ object Fa : Strings {
     override val customIconCreate = "ساختن آیکون"
     override val customIconCreated =
         "درخواست ساخت آیکون فرستاده شد. اگر پیام اندروید آمد، تأیید کن تا آیکون روی صفحه بیاید."
-    override val customIconFailed = "ساختن آیکون ممکن نشد. لانچر گوشی این قابلیت را پشتیبانی نمی‌کند."
+    override val customIconFailed = "ساختن آیکون ممکن نشد. دوباره تلاش کن."
+    override val customIconUnsupported =
+        "لانچر گوشی این قابلیت را ندارد. می‌توانی آیکون را دستی از گالری به صفحه اضافه کنی، یا استتار آماده را انتخاب کنی."
+    override val customIconNameOnly =
+        "عکس اختیاری است. اگر عکسی انتخاب نکنی، آیکون همان استتار فعلی استفاده می‌شود و فقط نام عوض می‌شود."
     override val customIconHideMain = "پنهان‌کردن آیکون اصلی"
     override val customIconHideMainHint =
         "اگر روشن باشد، فقط آیکون دلخواه روی صفحه می‌ماند. مطمئن شو آیکون ساخته شده، وگرنه برنامه را از تنظیمات گوشی باز کن."
@@ -516,6 +564,10 @@ object Fa : Strings {
         "۱) سه ضربهٔ پشت سر هم روی عنوان «ساعت جهانی» بزن.\n۲) کد مخفی را وارد کن.\n۳) صفحهٔ رمز باز می‌شود."
     override val guideTimerSteps =
         "۱) سه ضربهٔ پشت سر هم روی عدد زمان‌سنج بزن.\n۲) کد مخفی را وارد کن.\n۳) صفحهٔ رمز باز می‌شود."
+    override val guideConverterSteps =
+        "۱) سه ضربهٔ پشت سر هم روی عنوان «مبدل واحد» بزن.\n۲) کد مخفی را وارد کن.\n۳) صفحهٔ رمز باز می‌شود."
+    override val guideBatterySteps =
+        "۱) سه ضربهٔ پشت سر هم روی عنوان «باتری» بزن.\n۲) کد مخفی را وارد کن.\n۳) صفحهٔ رمز باز می‌شود."
     override val guideHiddenSteps =
         "آیکون برنامه در صفحهٔ گوشی دیده نمی‌شود. با هر بار باز کردن، مستقیم صفحهٔ رمز می‌آید."
     override val guideDismiss = "متوجه شدم"
@@ -810,6 +862,26 @@ object En : Strings {
     override val gameScore = "Score"
     override val gameOver = "Game over"
     override val clockTitle = "World clock"
+    override val converterTitle = "Unit converter"
+    override val converterValue = "Value"
+    override val converterFrom = "From"
+    override val converterTo = "To"
+    override val converterResult = "Result"
+    override val batteryTitle = "Battery"
+    override val batteryStatus = "Status"
+    override val batteryCharging = "Charging"
+    override val batteryDischarging = "Discharging"
+    override val batteryNotCharging = "Not charging"
+    override val batteryFull = "Full"
+    override val batteryUnknown = "Unknown"
+    override val batteryTemperature = "Temperature"
+    override val batteryVoltage = "Voltage"
+    override val batteryHealth = "Health"
+    override val batteryHealthGood = "Good"
+    override val batteryHealthOverheat = "Overheating"
+    override val batteryHealthCold = "Too cold"
+    override val batteryHealthDead = "Dead"
+    override val batteryTechnology = "Technology"
     override val torchPermissionNeeded = "To turn on the phone light"
     override val torchPermissionBody =
         "Android requires the camera permission to control the flash LED. Pestoo never opens the camera and never takes a picture; the permission is used only for the torch."
@@ -824,7 +896,11 @@ object En : Strings {
     override val customIconCreate = "Create icon"
     override val customIconCreated =
         "Icon request sent. If Android shows a prompt, confirm it to place the icon."
-    override val customIconFailed = "Could not create the icon. This launcher does not support it."
+    override val customIconFailed = "Could not create the icon. Please try again."
+    override val customIconUnsupported =
+        "This launcher does not support it. You can add the icon to your home screen manually from the gallery, or pick one of the ready disguises."
+    override val customIconNameOnly =
+        "The photo is optional. Without one, the current disguise icon is used and only the name changes."
     override val customIconHideMain = "Hide the main icon"
     override val customIconHideMainHint =
         "When on, only the custom icon remains. Make sure it was created first, otherwise open the app from system settings."
@@ -844,6 +920,10 @@ object En : Strings {
         "1) Tap the World clock title three times.\n2) Enter your secret code.\n3) The lock screen opens."
     override val guideTimerSteps =
         "1) Tap the timer reading three times.\n2) Enter your secret code.\n3) The lock screen opens."
+    override val guideConverterSteps =
+        "1) Tap the Unit converter title three times.\n2) Enter your secret code.\n3) The lock screen opens."
+    override val guideBatterySteps =
+        "1) Tap the Battery title three times.\n2) Enter your secret code.\n3) The lock screen opens."
     override val guideHiddenSteps =
         "The app has no visible icon. Opening it goes straight to the lock screen."
     override val guideDismiss = "Got it"

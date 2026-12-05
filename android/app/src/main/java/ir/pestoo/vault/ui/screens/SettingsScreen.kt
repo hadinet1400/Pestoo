@@ -322,9 +322,15 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
     if (customIconOpen) {
         CustomIconSheet(
             onDismiss = { customIconOpen = false },
-            onResult = { ok ->
+            onResult = { result ->
                 customIconOpen = false
-                vm.showMessage(if (ok) strings.customIconCreated else strings.customIconFailed)
+                vm.showMessage(
+                    when (result) {
+                        CustomShortcut.PinResult.REQUESTED -> strings.customIconCreated
+                        CustomShortcut.PinResult.UNSUPPORTED -> strings.customIconUnsupported
+                        CustomShortcut.PinResult.FAILED -> strings.customIconFailed
+                    },
+                )
             },
         )
     }
@@ -387,16 +393,7 @@ private fun DisguiseSheet(
 
         Text(strings.disguiseTypeLabel, style = MaterialTheme.typography.titleMedium)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(
-                DisguiseType.CALCULATOR,
-                DisguiseType.CALENDAR,
-                DisguiseType.NOTES,
-                DisguiseType.FLASHLIGHT,
-                DisguiseType.TIMER,
-                DisguiseType.GAME,
-                DisguiseType.CLOCK,
-                DisguiseType.HIDDEN,
-            ).chunked(3).forEach { rowItems ->
+            DisguiseType.entries.chunked(3).forEach { rowItems ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     rowItems.forEach { item ->
                         FilterChip(
@@ -508,12 +505,12 @@ private fun DisguiseGuidanceDialog(type: DisguiseType, onDismiss: () -> Unit) {
 @Composable
 private fun CustomIconSheet(
     onDismiss: () -> Unit,
-    onResult: (Boolean) -> Unit,
+    onResult: (CustomShortcut.PinResult) -> Unit,
 ) {
     val strings = LocalStrings.current
     val context = LocalContext.current
     var pickedUri by remember { mutableStateOf<android.net.Uri?>(null) }
-    var name by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf(CustomShortcut.savedName(context).orEmpty()) }
     var preview by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
 
     val picker = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -576,16 +573,25 @@ private fun CustomIconSheet(
             modifier = Modifier.fillMaxWidth(),
         )
 
+        Text(
+            text = strings.customIconNameOnly,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SecondaryButton(text = strings.cancel, onClick = onDismiss, modifier = Modifier.weight(1f))
             PrimaryButton(
                 text = strings.customIconCreate,
-                enabled = pickedUri != null && name.isNotBlank(),
+                enabled = pickedUri != null || name.isNotBlank(),
                 onClick = {
-                    val uri = pickedUri ?: return@PrimaryButton
-                    val saved = CustomShortcut.saveIcon(context, uri)
-                    val pinned = saved && CustomShortcut.pin(context, name)
-                    onResult(pinned)
+                    val uri = pickedUri
+                    val saved = uri == null || CustomShortcut.saveIcon(context, uri)
+                    if (!saved) {
+                        onResult(CustomShortcut.PinResult.FAILED)
+                        return@PrimaryButton
+                    }
+                    onResult(CustomShortcut.pin(context, name))
                 },
                 modifier = Modifier.weight(1f),
             )

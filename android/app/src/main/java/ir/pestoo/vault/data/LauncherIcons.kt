@@ -21,7 +21,8 @@ object LauncherIcons {
     private val ALL =
         listOf(
             "Vault", "Calculator", "Calendar", "Notes",
-            "Flashlight", "Timer", "Game", "Clock", "Invisible",
+            "Flashlight", "Timer", "Game", "Clock",
+            "Converter", "Battery", "Invisible",
         )
 
     fun aliasFor(type: DisguiseType): String = when (type) {
@@ -32,6 +33,8 @@ object LauncherIcons {
         DisguiseType.TIMER -> "Timer"
         DisguiseType.GAME -> "Game"
         DisguiseType.CLOCK -> "Clock"
+        DisguiseType.CONVERTER -> "Converter"
+        DisguiseType.BATTERY -> "Battery"
         DisguiseType.HIDDEN -> "Invisible"
     }
 

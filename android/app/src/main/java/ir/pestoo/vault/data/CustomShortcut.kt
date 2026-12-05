@@ -2,12 +2,15 @@ package ir.pestoo.vault.data
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
+import androidx.core.graphics.drawable.toBitmap
 import java.io.File
 
 /**
@@ -19,21 +22,30 @@ import java.io.File
  * shortcut*: the launcher draws the icon we supply, and tapping it opens
  * Pestoo. The bitmap is copied into app-private storage so the launcher can
  * read it without holding a gallery Uri grant.
+ *
+ * The name is remembered so the settings screen can show what is currently
+ * pinned, and a new pin with the same id replaces the old one instead of
+ * piling up shortcuts.
  */
 object CustomShortcut {
 
     private const val SHORTCUT_ID = "pestoo.custom"
+    private const val PREFS = "pestoo_custom_shortcut"
+    private const val KEY_NAME = "name"
     private const val MAX_ICON_PX = 512
+    private const val MAX_LABEL = 40
+
+    enum class PinResult { REQUESTED, UNSUPPORTED, FAILED }
 
     fun iconFile(context: Context): File = File(context.filesDir, "custom-icon.png")
 
     /** Copies and downsamples the picked image so the launcher can render it. */
     fun saveIcon(context: Context, uri: Uri): Boolean = runCatching {
-        val input = context.contentResolver.openInputStream(uri) ?: return false
-
         // Two passes: measure, then decode at a sane size.
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        input.use { BitmapFactory.decodeStream(it, null, bounds) }
+        context.contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, bounds)
+        } ?: return false
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return false
 
         var sample = 1
@@ -57,13 +69,37 @@ object CustomShortcut {
         return runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull()
     }
 
+    /** The label the user last pinned, or null when nothing was pinned yet. */
+    fun savedName(context: Context): String? = context
+        .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        .getString(KEY_NAME, null)
+        ?.takeIf { it.isNotBlank() }
+
+    fun clear(context: Context) {
+        runCatching { iconFile(context).delete() }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().remove(KEY_NAME).apply()
+        runCatching { ShortcutManagerCompat.removeAllDynamicShortcuts(context) }
+    }
+
     /**
-     * Asks the launcher to place a shortcut with the saved icon and [label].
-     * Returns false when the launcher does not support pinning.
+     * Asks the launcher to place a shortcut. A photo is optional: without one
+     * the current cover icon is used, so a user can change just the name.
      */
-    fun pin(context: Context, label: String): Boolean {
-        if (!ShortcutManagerCompat.isRequestPinShortcutSupported(context)) return false
-        val bitmap = loadIcon(context) ?: return false
+    fun pin(
+        context: Context,
+        label: String,
+        bitmap: Bitmap? = loadIcon(context),
+    ): PinResult {
+        if (!ShortcutManagerCompat.isRequestPinShortcutSupported(context)) {
+            return PinResult.UNSUPPORTED
+        }
+        val icon = bitmap ?: currentLauncherIcon(context) ?: return PinResult.FAILED
+        val clean = label.trim()
+            .replace('\n', ' ')
+            .replace('\r', ' ')
+            .take(MAX_LABEL)
+            .ifBlank { currentLauncherLabel(context) ?: "Pestoo" }
 
         val launch = Intent(context, Class.forName("ir.pestoo.vault.MainActivity")).apply {
             action = Intent.ACTION_MAIN
@@ -72,9 +108,9 @@ object CustomShortcut {
         }
 
         val shortcut = ShortcutInfoCompat.Builder(context, SHORTCUT_ID)
-            .setShortLabel(label.take(40).ifBlank { "Pestoo" })
-            .setLongLabel(label.take(40).ifBlank { "Pestoo" })
-            .setIcon(IconCompat.createWithAdaptiveBitmap(bitmap))
+            .setShortLabel(clean)
+            .setLongLabel(clean)
+            .setIcon(IconCompat.createWithAdaptiveBitmap(icon))
             .setIntent(launch)
             .build()
 
@@ -82,15 +118,37 @@ object CustomShortcut {
         // second tap on "create" updates the same entry instead of adding one.
         runCatching { ShortcutManagerCompat.pushDynamicShortcut(context, shortcut) }
 
-        return runCatching {
+        val requested = runCatching {
             ShortcutManagerCompat.requestPinShortcut(context, shortcut, null)
-            true
         }.getOrDefault(false)
+        if (!requested) return PinResult.FAILED
+
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY_NAME, clean).apply()
+        return PinResult.REQUESTED
     }
 
-    /** Removes the dynamic entry; a pinned icon stays until the user removes it. */
-    fun forget(context: Context) {
-        runCatching { ShortcutManagerCompat.removeLongLivedShortcuts(context, listOf(SHORTCUT_ID)) }
-        runCatching { ShortcutManagerCompat.removeAllDynamicShortcuts(context) }
+    /** The icon of the currently enabled launcher entry (the active disguise). */
+    private fun currentLauncherIcon(context: Context): Bitmap? {
+        val drawable: Drawable = runCatching {
+            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                .setPackage(context.packageName)
+            val resolved = context.packageManager
+                .queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+                .firstOrNull { it.activityInfo.packageName == context.packageName }
+            if (resolved != null) resolved.loadIcon(context.packageManager)
+            else context.packageManager.getApplicationIcon(context.packageName)
+        }.getOrNull() ?: return null
+        return runCatching { drawable.toBitmap(192, 192) }.getOrNull()
     }
+
+    private fun currentLauncherLabel(context: Context): String? = runCatching {
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            .setPackage(context.packageName)
+        context.packageManager
+            .queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            .firstOrNull { it.activityInfo.packageName == context.packageName }
+            ?.loadLabel(context.packageManager)
+            ?.toString()
+    }.getOrNull()
 }

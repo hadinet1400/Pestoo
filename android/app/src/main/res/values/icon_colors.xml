@@ -8,4 +8,6 @@
     <color name="icon_bg_invisible">#00000000</color>
     <color name="icon_bg_game">#FAF8EF</color>
     <color name="icon_bg_clock">#E8F0FE</color>
+    <color name="icon_bg_converter">#F3F7FF</color>
+    <color name="icon_bg_battery">#EFF8F1</color>
 </resources>

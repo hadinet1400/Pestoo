@@ -33,6 +33,8 @@ enum class DisguiseType(val labelFa: String, val labelEn: String) {
     TIMER("تایمر", "Timer"),
     GAME("بازی ۲۰۴۸", "2048 game"),
     CLOCK("ساعت جهانی", "World clock"),
+    CONVERTER("مبدل واحد", "Unit converter"),
+    BATTERY("باتری", "Battery"),
     HIDDEN("آیکون نامرئی", "Invisible icon"),
 }
 

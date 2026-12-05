@@ -24,6 +24,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.mutableIntStateOf
@@ -34,13 +36,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import ir.pestoo.vault.data.DisguiseType
 import ir.pestoo.vault.data.Jalali
 import ir.pestoo.vault.data.TorchController
@@ -50,10 +56,6 @@ import ir.pestoo.vault.ui.PrimaryButton
 import ir.pestoo.vault.ui.SecondaryButton
 import java.util.Calendar
 import java.util.GregorianCalendar
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 
 /**
  * Cover screens.
@@ -83,6 +85,8 @@ fun DisguiseScreen(
         DisguiseType.TIMER -> TimerScreen(secretCode, onReveal)
         DisguiseType.GAME -> Game2048Screen(secretCode, locale, onReveal)
         DisguiseType.CLOCK -> WorldClockScreen(secretCode, locale, onReveal)
+        DisguiseType.CONVERTER -> ConverterScreen(secretCode, locale, onReveal)
+        DisguiseType.BATTERY -> BatteryScreen(secretCode, locale, onReveal)
         else -> CalculatorScreen(secretCode = secretCode, onReveal = onReveal)
     }
 }
@@ -467,6 +471,13 @@ fun FlashlightScreen(
         }
     }
 
+    // A cover screen must not leave the LED burning in the user's pocket:
+    // switching to another app or locking the phone turns it off.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        TorchController.forceOff(context)
+        torchOn = false
+    }
+
     // Turn the LED off and restore brightness when leaving the screen.
     DisposableEffect(Unit) {
         val previousBrightness = activity?.window?.attributes?.screenBrightness
@@ -513,11 +524,10 @@ fun FlashlightScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    painter = painterResource(ir.pestoo.vault.R.drawable.ic_shield_outline),
+                    painter = painterResource(ir.pestoo.vault.R.drawable.ic_fg_flashlight),
                     contentDescription = null,
-                    tint = if (lit) MaterialTheme.colorScheme.onPrimary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(64.dp),
+                    tint = Color.Unspecified,
+                    modifier = Modifier.size(96.dp),
                 )
             }
             Spacer(Modifier.height(24.dp))
