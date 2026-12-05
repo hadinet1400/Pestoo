@@ -1,6 +1,6 @@
 package ir.pestoo.vault.crypto
 
-import android.util.Base64
+import java.util.Base64
 import org.json.JSONObject
 
 /**
@@ -139,6 +139,6 @@ data class KeyEnvelope(
     }
 }
 
-internal fun ByteArray.b64(): String = Base64.encodeToString(this, Base64.NO_WRAP)
+internal fun ByteArray.b64(): String = Base64.getEncoder().encodeToString(this)
 
-internal fun String.unB64(): ByteArray = Base64.decode(this, Base64.NO_WRAP)
+internal fun String.unB64(): ByteArray = Base64.getDecoder().decode(this)

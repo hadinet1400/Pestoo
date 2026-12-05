@@ -92,6 +92,31 @@ class StreamingCipherTest {
     }
 
     @Test
+    fun `gzip then encrypt round-trips and actually shrinks text`() {
+        // Highly compressible payload, like a text document or chat export.
+        val payload = "پستو ".repeat(20_000).toByteArray()
+        val iv = Crypto.randomBytes(Crypto.IV_BYTES)
+
+        val out = ByteArrayOutputStream()
+        val enc = EncryptingOutputStream(
+            out,
+            Crypto.cipher(Cipher.ENCRYPT_MODE, key, iv, aad),
+        )
+        java.util.zip.GZIPOutputStream(enc, 64 * 1024).use { it.write(payload) }
+        enc.close()
+
+        assertTrue(
+            "compressed package should be far smaller than the original",
+            out.size() < payload.size / 10,
+        )
+
+        val dec = Crypto.cipher(Cipher.DECRYPT_MODE, key, iv, aad)
+        val plain = DecryptingInputStream(ByteArrayInputStream(out.toByteArray()), dec)
+        val restored = java.util.zip.GZIPInputStream(plain).use { it.readBytes() }
+        assertArrayEquals(payload, restored)
+    }
+
+    @Test
     fun `single byte reads match bulk reads`() {
         val payload = "abcdef".toByteArray()
         val iv = Crypto.randomBytes(Crypto.IV_BYTES)

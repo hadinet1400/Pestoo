@@ -9,6 +9,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.Base64
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import javax.crypto.Cipher
@@ -62,7 +63,7 @@ object TransferPackage {
             val header = JSONObject().apply {
                 put("name", file.name)
                 put("mime", file.mime)
-                put("salt", android.util.Base64.encodeToString(salt, android.util.Base64.NO_WRAP))
+                put("salt", Base64.getEncoder().encodeToString(salt))
                 put("iterations", Crypto.ITERATIONS)
                 put("compressed", true)
             }.toString().toByteArray(Charsets.UTF_8)
@@ -123,10 +124,7 @@ object TransferPackage {
         val header = JSONObject(String(headerBytes, Charsets.UTF_8))
         val name = header.optString("name", "file")
         val mime = header.optString("mime", "application/octet-stream")
-        val salt = android.util.Base64.decode(
-            header.getString("salt"),
-            android.util.Base64.NO_WRAP,
-        )
+        val salt = Base64.getDecoder().decode(header.getString("salt"))
         val iterations = header.optInt("iterations", Crypto.ITERATIONS)
         val isGzip = compressed && header.optBoolean("compressed", false)
 
