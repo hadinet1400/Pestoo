@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- World clock: globe ring with two hands. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#1F6FEB"
+        android:pathData="M54,54 m-28,0 a28,28 0 1,0 56,0 a28,28 0 1,0 -56,0" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M54,54 m-23,0 a23,23 0 1,0 46,0 a23,23 0 1,0 -46,0" />
+    <path android:fillColor="#9CC3F5"
+        android:pathData="M31,54 h46 v2 h-46 z M53,31 h2 v46 h-2 z" />
+    <path android:fillColor="#1F6FEB"
+        android:pathData="M54,54 L54,38 L57,38 L57,54 Z" />
+    <path android:fillColor="#E2453F"
+        android:pathData="M54,54 L68,60 L67,63 L54,56 Z" />
+    <path android:fillColor="#1F6FEB"
+        android:pathData="M54,54 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+</vector>

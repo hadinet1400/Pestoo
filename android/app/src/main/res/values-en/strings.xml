@@ -7,4 +7,6 @@
     <string name="app_name_flashlight">Flashlight</string>
     <string name="app_name_timer">Timer</string>
     <string name="app_name_invisible"> </string>
+    <string name="app_name_game">2048</string>
+    <string name="app_name_clock">World clock</string>
 </resources>

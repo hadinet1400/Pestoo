@@ -19,6 +19,8 @@ fun GuideStepsText(type: DisguiseType) {
         DisguiseType.NOTES -> strings.guideNotesSteps
         DisguiseType.FLASHLIGHT -> strings.guideFlashlightSteps
         DisguiseType.TIMER -> strings.guideTimerSteps
+        DisguiseType.GAME -> strings.guideGameSteps
+        DisguiseType.CLOCK -> strings.guideClockSteps
         DisguiseType.HIDDEN -> strings.guideHiddenSteps
     }
     Text(

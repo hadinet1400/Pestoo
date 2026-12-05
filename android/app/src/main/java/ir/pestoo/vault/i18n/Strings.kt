@@ -158,6 +158,25 @@ interface Strings {
     val passcodeChangeFailed: String
     val moreActions: String
     val openFile: String
+    val gameTitle: String
+    val gameNew: String
+    val gameScore: String
+    val gameOver: String
+    val clockTitle: String
+    val torchPermissionNeeded: String
+    val torchPermissionBody: String
+    val torchGrant: String
+    val torchScreenLight: String
+    val torchScreenLightOn: String
+    val customIcon: String
+    val customIconBody: String
+    val customIconPick: String
+    val customIconName: String
+    val customIconCreate: String
+    val customIconCreated: String
+    val customIconFailed: String
+    val customIconHideMain: String
+    val customIconHideMainHint: String
     val guideTitle: String
     val guideNote: String
     val guideCalcSteps: String
@@ -165,6 +184,8 @@ interface Strings {
     val guideNotesSteps: String
     val guideFlashlightSteps: String
     val guideTimerSteps: String
+    val guideGameSteps: String
+    val guideClockSteps: String
     val guideHiddenSteps: String
     val guideDismiss: String
     val guideReopen: String
@@ -437,7 +458,7 @@ object Fa : Strings {
         "هیچ. پستو نه حساب کاربری می‌سازد، نه فایل را تحلیل می‌کند، نه آماری می‌فرستد. فایل‌ها فقط روی همین گوشی و به‌صورت رمزشده ذخیره می‌شوند."
     override val privacySectionPerms = "دسترسی‌هایی که می‌گیریم"
     override val privacyPermsBody =
-        "فقط دو چیز: انتخاب فایل از طریق پنجرهٔ خود اندروید (بدون دسترسی به کل حافظه) و اثر انگشت. برنامه مجوز اینترنت، مخاطبین، موقعیت یا دوربین ندارد."
+        "انتخاب فایل از پنجرهٔ خود اندروید (بدون دسترسی به کل حافظه)، اثر انگشت، و مجوز دوربین که فقط برای روشن‌کردن چراغ فلاش در ظاهر استتار «چراغ‌قوه» لازم است. پستو هرگز دوربین را باز نمی‌کند و عکسی نمی‌گیرد. برنامه مجوز اینترنت، مخاطبین یا موقعیت ندارد."
     override val privacySectionBackup = "پشتیبان‌گیری و ابر"
     override val privacyBackupBody =
         "پشتیبان‌گیری خودکار گوگل برای این برنامه خاموش است تا نسخه‌ای از مخزن در فضای ابری ساخته نشود. اگر روزی همگام‌سازی ابری اضافه شود، اختیاری و پیش‌فرض خاموش خواهد بود."
@@ -456,6 +477,29 @@ object Fa : Strings {
     override val passcodeChangeFailed = "تغییر رمز انجام نشد"
     override val moreActions = "کارهای بیشتر"
     override val openFile = "باز کردن"
+    override val gameTitle = "۲۰۴۸"
+    override val gameNew = "بازی جدید"
+    override val gameScore = "امتیاز"
+    override val gameOver = "بازی تمام شد"
+    override val clockTitle = "ساعت جهانی"
+    override val torchPermissionNeeded = "برای روشن‌کردن چراغ گوشی"
+    override val torchPermissionBody =
+        "اندروید برای کنترل چراغ فلاش، مجوز دوربین می‌خواهد. پستو هیچ‌وقت دوربین را باز نمی‌کند و عکسی نمی‌گیرد؛ این مجوز فقط برای روشن‌کردن چراغ است."
+    override val torchGrant = "اجازه می‌دهم"
+    override val torchScreenLight = "نور صفحه"
+    override val torchScreenLightOn = "نور صفحه روشن است"
+    override val customIcon = "آیکون و نام دلخواه"
+    override val customIconBody =
+        "یک عکس از گالری انتخاب کن و یک نام بنویس. برنامه با همان عکس و نام روی صفحهٔ گوشی ساخته می‌شود."
+    override val customIconPick = "انتخاب عکس"
+    override val customIconName = "نام روی آیکون"
+    override val customIconCreate = "ساختن آیکون"
+    override val customIconCreated =
+        "درخواست ساخت آیکون فرستاده شد. اگر پیام اندروید آمد، تأیید کن تا آیکون روی صفحه بیاید."
+    override val customIconFailed = "ساختن آیکون ممکن نشد. لانچر گوشی این قابلیت را پشتیبانی نمی‌کند."
+    override val customIconHideMain = "پنهان‌کردن آیکون اصلی"
+    override val customIconHideMainHint =
+        "اگر روشن باشد، فقط آیکون دلخواه روی صفحه می‌ماند. مطمئن شو آیکون ساخته شده، وگرنه برنامه را از تنظیمات گوشی باز کن."
     override val guideTitle = "چطور وارد مخزن شوی؟"
     override val guideNote = "این راهنما فقط یک بار نشان داده می‌شود. رمز ورودت را جدا نگه دار."
     override val guideCalcSteps =
@@ -466,6 +510,10 @@ object Fa : Strings {
         "۱) سه ضربهٔ پشت سر هم روی عنوان «یادداشت» بزن.\n۲) کد مخفی را وارد کن.\n۳) صفحهٔ رمز باز می‌شود."
     override val guideFlashlightSteps =
         "۱) سه ضربهٔ پشت سر هم روی دایرهٔ چراغ‌قوه بزن.\n۲) کد مخفی را وارد کن.\n۳) صفحهٔ رمز باز می‌شود."
+    override val guideGameSteps =
+        "۱) سه ضربهٔ پشت سر هم روی عنوان «۲۰۴۸» بزن.\n۲) کد مخفی را وارد کن.\n۳) صفحهٔ رمز باز می‌شود."
+    override val guideClockSteps =
+        "۱) سه ضربهٔ پشت سر هم روی عنوان «ساعت جهانی» بزن.\n۲) کد مخفی را وارد کن.\n۳) صفحهٔ رمز باز می‌شود."
     override val guideTimerSteps =
         "۱) سه ضربهٔ پشت سر هم روی عدد زمان‌سنج بزن.\n۲) کد مخفی را وارد کن.\n۳) صفحهٔ رمز باز می‌شود."
     override val guideHiddenSteps =
@@ -738,7 +786,7 @@ object En : Strings {
         "None. Pestoo creates no account, analyses no files and sends no analytics. Files are stored only on this phone, encrypted."
     override val privacySectionPerms = "Permissions we request"
     override val privacyPermsBody =
-        "Only two: picking files through Android's own picker (no access to all storage) and fingerprint. The app has no internet, contacts, location or camera permission."
+        "Picking files through Android's own picker (no access to all storage), fingerprint, and the camera permission, which is needed only to drive the flash LED in the flashlight cover screen. Pestoo never opens the camera and never takes a picture. The app has no internet, contacts or location permission."
     override val privacySectionBackup = "Backup and cloud"
     override val privacyBackupBody =
         "Google automatic backup is disabled for this app, so no copy of the vault is created in the cloud. If cloud sync is added later it will be optional and off by default."
@@ -757,6 +805,29 @@ object En : Strings {
     override val passcodeChangeFailed = "Could not change the passcode"
     override val moreActions = "More actions"
     override val openFile = "Open"
+    override val gameTitle = "2048"
+    override val gameNew = "New game"
+    override val gameScore = "Score"
+    override val gameOver = "Game over"
+    override val clockTitle = "World clock"
+    override val torchPermissionNeeded = "To turn on the phone light"
+    override val torchPermissionBody =
+        "Android requires the camera permission to control the flash LED. Pestoo never opens the camera and never takes a picture; the permission is used only for the torch."
+    override val torchGrant = "Allow"
+    override val torchScreenLight = "Screen light"
+    override val torchScreenLightOn = "Screen light is on"
+    override val customIcon = "Custom icon and name"
+    override val customIconBody =
+        "Pick a photo from your gallery and type a name. The app appears on your home screen with that photo and name."
+    override val customIconPick = "Choose photo"
+    override val customIconName = "Name on the icon"
+    override val customIconCreate = "Create icon"
+    override val customIconCreated =
+        "Icon request sent. If Android shows a prompt, confirm it to place the icon."
+    override val customIconFailed = "Could not create the icon. This launcher does not support it."
+    override val customIconHideMain = "Hide the main icon"
+    override val customIconHideMainHint =
+        "When on, only the custom icon remains. Make sure it was created first, otherwise open the app from system settings."
     override val guideTitle = "How to open the vault"
     override val guideNote = "This guide is shown once. Keep your passcode somewhere separate."
     override val guideCalcSteps =
@@ -767,6 +838,10 @@ object En : Strings {
         "1) Tap the Notes title three times.\n2) Enter your secret code.\n3) The lock screen opens."
     override val guideFlashlightSteps =
         "1) Tap the flashlight circle three times.\n2) Enter your secret code.\n3) The lock screen opens."
+    override val guideGameSteps =
+        "1) Tap the 2048 title three times.\n2) Enter your secret code.\n3) The lock screen opens."
+    override val guideClockSteps =
+        "1) Tap the World clock title three times.\n2) Enter your secret code.\n3) The lock screen opens."
     override val guideTimerSteps =
         "1) Tap the timer reading three times.\n2) Enter your secret code.\n3) The lock screen opens."
     override val guideHiddenSteps =

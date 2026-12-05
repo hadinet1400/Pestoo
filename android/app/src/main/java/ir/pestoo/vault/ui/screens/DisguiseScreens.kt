@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.pestoo.vault.data.DisguiseType
 import ir.pestoo.vault.data.Jalali
+import ir.pestoo.vault.data.TorchController
 import ir.pestoo.vault.i18n.AppLocale
 import ir.pestoo.vault.ui.LocalStrings
 import ir.pestoo.vault.ui.PrimaryButton
@@ -76,6 +77,8 @@ fun DisguiseScreen(
         DisguiseType.NOTES -> NotesScreen(secretCode, onReveal)
         DisguiseType.FLASHLIGHT -> FlashlightScreen(secretCode, onReveal)
         DisguiseType.TIMER -> TimerScreen(secretCode, onReveal)
+        DisguiseType.GAME -> Game2048Screen(secretCode, locale, onReveal)
+        DisguiseType.CLOCK -> WorldClockScreen(secretCode, locale, onReveal)
         else -> CalculatorScreen(secretCode = secretCode, onReveal = onReveal)
     }
 }
@@ -424,68 +427,129 @@ fun FlashlightScreen(
 ) {
     val strings = LocalStrings.current
     val context = LocalContext.current
-    var on by remember { mutableStateOf(false) }
-    var showSecret by remember { mutableStateOf(false) }
-    val cameraId = remember { findTorchCamera(context) }
+    val activity = context as? android.app.Activity
 
-    fun toggle() {
-        val id = cameraId ?: run {
-            android.widget.Toast.makeText(context, strings.torchUnavailable, android.widget.Toast.LENGTH_SHORT).show()
-            return
-        }
-        val manager = context.getSystemService(android.content.Context.CAMERA_SERVICE) as? android.hardware.camera2.CameraManager
-            ?: return
-        runCatching {
-            manager.setTorchMode(id, !on)
-            on = !on
-        }.onFailure {
-            android.widget.Toast.makeText(context, strings.torchUnavailable, android.widget.Toast.LENGTH_SHORT).show()
+    var torchOn by remember { mutableStateOf(false) }
+    var screenLightOn by remember { mutableStateOf(false) }
+    var askPermission by remember { mutableStateOf(false) }
+    var showSecret by remember { mutableStateOf(false) }
+
+    val permissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        askPermission = false
+        if (granted) {
+            // Retry the exact action the user asked for.
+            torchOn = TorchController.set(context, true) == TorchController.Result.Ok
+        } else {
+            // Denied: a screen light is a real flashlight and needs no permission.
+            screenLightOn = true
         }
     }
 
-    // Never leave the torch burning after the screen goes away.
-    androidx.compose.runtime.DisposableEffect(Unit) {
+    fun toggleTorch() {
+        if (torchOn) {
+            TorchController.forceOff(context)
+            torchOn = false
+            return
+        }
+        when (TorchController.set(context, true)) {
+            TorchController.Result.Ok -> {
+                torchOn = true
+                screenLightOn = false
+            }
+            TorchController.Result.NeedsPermission -> askPermission = true
+            TorchController.Result.Unavailable -> screenLightOn = !screenLightOn
+        }
+    }
+
+    // Turn the LED off and restore brightness when leaving the screen.
+    DisposableEffect(Unit) {
+        val previousBrightness = activity?.window?.attributes?.screenBrightness
         onDispose {
-            if (on && cameraId != null) {
-                runCatching {
-                    (context.getSystemService(android.content.Context.CAMERA_SERVICE) as android.hardware.camera2.CameraManager)
-                        .setTorchMode(cameraId, false)
-                }
+            TorchController.forceOff(context)
+            if (activity != null && previousBrightness != null) {
+                val attrs = activity.window.attributes
+                attrs.screenBrightness = previousBrightness
+                activity.window.attributes = attrs
             }
         }
     }
 
-    Column(
+    // Screen-light mode really lights the room: full brightness, white surface.
+    LaunchedEffect(screenLightOn) {
+        val window = activity?.window ?: return@LaunchedEffect
+        val attrs = window.attributes
+        attrs.screenBrightness = if (screenLightOn) 1f else -1f
+        window.attributes = attrs
+    }
+
+    val lit = torchOn || screenLightOn
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+            .background(if (screenLightOn) Color.White else MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .size(150.dp)
-                .clip(CircleShape)
-                .background(
-                    if (on) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.surfaceVariant,
-                )
-                .clickable { toggle() }
-                .secretTap { showSecret = true },
-            contentAlignment = Alignment.Center,
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            Icon(
-                painter = androidx.compose.ui.res.painterResource(ir.pestoo.vault.R.drawable.ic_shield_outline),
-                contentDescription = null,
-                tint = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(64.dp),
+            Box(
+                modifier = Modifier
+                    .size(150.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (lit) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.surfaceVariant,
+                    )
+                    .clickable { toggleTorch() }
+                    .secretTap { showSecret = true },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(ir.pestoo.vault.R.drawable.ic_shield_outline),
+                    contentDescription = null,
+                    tint = if (lit) MaterialTheme.colorScheme.onPrimary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(64.dp),
+                )
+            }
+            Spacer(Modifier.height(24.dp))
+            Text(
+                text = when {
+                    torchOn -> strings.torchOn
+                    screenLightOn -> strings.torchScreenLightOn
+                    else -> strings.torchOff
+                },
+                style = MaterialTheme.typography.headlineSmall,
+                color = if (screenLightOn) Color.Black else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.secretTap { showSecret = true },
             )
         }
-        Spacer(Modifier.height(28.dp))
-        Text(
-            text = if (on) strings.torchOn else strings.torchOff,
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.secretTap { showSecret = true },
+    }
+
+    if (askPermission) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { askPermission = false },
+            title = { Text(strings.torchPermissionNeeded) },
+            text = { Text(strings.torchPermissionBody) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        permissionLauncher.launch(android.Manifest.permission.CAMERA)
+                    },
+                ) { Text(strings.torchGrant) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        askPermission = false
+                        screenLightOn = true
+                    },
+                ) { Text(strings.torchScreenLight) }
+            },
         )
     }
 
@@ -500,14 +564,6 @@ fun FlashlightScreen(
         )
     }
 }
-
-private fun findTorchCamera(context: android.content.Context): String? = runCatching {
-    val manager = context.getSystemService(android.content.Context.CAMERA_SERVICE) as android.hardware.camera2.CameraManager
-    manager.cameraIdList.firstOrNull { id ->
-        manager.getCameraCharacteristics(id)
-            .get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
-    }
-}.getOrNull()
 
 // -------------------------------------------------------------------- timer
 

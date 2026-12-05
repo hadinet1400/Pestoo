@@ -49,6 +49,11 @@ import ir.pestoo.vault.ui.TopBar
 import ir.pestoo.vault.ui.VaultViewModel
 import androidx.compose.material3.Surface
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import ir.pestoo.vault.data.CustomShortcut
 
 private enum class Panel { MAIN, PRIVACY, ABOUT }
 
@@ -65,6 +70,7 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
     var biometricError by remember { mutableStateOf<String?>(null) }
     var guidanceFor by remember { mutableStateOf<DisguiseType?>(null) }
     var passcodeError by remember { mutableStateOf<String?>(null) }
+    var customIconOpen by remember { mutableStateOf(false) }
 
     if (panel == Panel.PRIVACY) {
         PrivacyScreen(onBack = { panel = Panel.MAIN })
@@ -239,6 +245,7 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
                 SettingsLink(strings.changePasscode) { passcodeSheet = true }
                 SettingsLink(strings.recoveryTitle) { recoverySheet = true }
                 SettingsLink(strings.disguise) { disguiseSheet = true }
+                SettingsLink(strings.customIcon) { customIconOpen = true }
                 SettingsLink(strings.privacy) { panel = Panel.PRIVACY }
                 SettingsLink(strings.about) { panel = Panel.ABOUT }
             }
@@ -311,6 +318,16 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
         )
     }
 
+    if (customIconOpen) {
+        CustomIconSheet(
+            onDismiss = { customIconOpen = false },
+            onResult = { ok ->
+                customIconOpen = false
+                vm.showMessage(if (ok) strings.customIconCreated else strings.customIconFailed)
+            },
+        )
+    }
+
     guidanceFor?.let { type ->
         DisguiseGuidanceDialog(
             type = type,
@@ -375,6 +392,8 @@ private fun DisguiseSheet(
                 DisguiseType.NOTES,
                 DisguiseType.FLASHLIGHT,
                 DisguiseType.TIMER,
+                DisguiseType.GAME,
+                DisguiseType.CLOCK,
                 DisguiseType.HIDDEN,
             ).chunked(3).forEach { rowItems ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -478,4 +497,97 @@ private fun DisguiseGuidanceDialog(type: DisguiseType, onDismiss: () -> Unit) {
             androidx.compose.material3.TextButton(onClick = onDismiss) { Text(strings.gotIt) }
         },
     )
+}
+
+/**
+ * Picks a photo and a label, then asks the launcher to pin a shortcut with
+ * them. This is the only supported way for an app to show a user-chosen image
+ * as its icon; the bitmap never leaves app-private storage.
+ */
+@Composable
+private fun CustomIconSheet(
+    onDismiss: () -> Unit,
+    onResult: (Boolean) -> Unit,
+) {
+    val strings = LocalStrings.current
+    val context = LocalContext.current
+    var pickedUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var name by remember { mutableStateOf("") }
+    var preview by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.GetContent(),
+    ) { uri ->
+        if (uri != null) {
+            pickedUri = uri
+            preview = runCatching {
+                context.contentResolver.openInputStream(uri)?.use {
+                    android.graphics.BitmapFactory.decodeStream(it)
+                }
+            }.getOrNull()
+        }
+    }
+
+    ModalSheet(onDismiss = onDismiss) {
+        SheetHandle()
+        Text(strings.customIcon, style = MaterialTheme.typography.headlineSmall)
+        NoticeBox(strings.customIconBody)
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.size(72.dp),
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    val image = preview
+                    if (image != null) {
+                        androidx.compose.foundation.Image(
+                            bitmap = image.asImageBitmap(),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(16.dp)),
+                        )
+                    } else {
+                        Text("+", style = MaterialTheme.typography.headlineSmall)
+                    }
+                }
+            }
+            SecondaryButton(
+                text = strings.customIconPick,
+                onClick = { picker.launch("image/*") },
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        OutlinedTextField(
+            value = name,
+            onValueChange = { if (it.length <= 40) name = it },
+            singleLine = true,
+            label = { Text(strings.customIconName) },
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SecondaryButton(text = strings.cancel, onClick = onDismiss, modifier = Modifier.weight(1f))
+            PrimaryButton(
+                text = strings.customIconCreate,
+                enabled = pickedUri != null && name.isNotBlank(),
+                onClick = {
+                    val uri = pickedUri ?: return@PrimaryButton
+                    val saved = CustomShortcut.saveIcon(context, uri)
+                    val pinned = saved && CustomShortcut.pin(context, name)
+                    onResult(pinned)
+                },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
 }

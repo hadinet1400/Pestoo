@@ -7,4 +7,6 @@
     <string name="app_name_flashlight">چراغ‌قوه</string>
     <string name="app_name_timer">تایمر</string>
     <string name="app_name_invisible"> </string>
+    <string name="app_name_game">2048</string>
+    <string name="app_name_clock">ساعت جهانی</string>
 </resources>
