@@ -302,6 +302,32 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
                     )
                 }
 
+                // The same switch as in the vault, repeated here because a
+                // privacy setting nobody can find is a privacy setting nobody
+                // uses.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = strings.moveMode,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(
+                            text = strings.moveModeHint,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = vm.deleteOriginals,
+                        onCheckedChange = { vm.updateDeleteOriginals(it) },
+                    )
+                }
+
                 SettingsLink(
                     if (vm.screenshotsAllowed) {
                         "${strings.screenshotAccess} · ${strings.screenshotActive}"

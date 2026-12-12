@@ -147,7 +147,6 @@ fun VaultScreen(
     var newFolderOpen by remember { mutableStateOf(false) }
     var sortOpen by remember { mutableStateOf(false) }
     var filterOpen by remember { mutableStateOf(false) }
-    var deleteOriginals by remember { mutableStateOf(false) }
     var gridMode by remember { mutableStateOf(true) }
     var viewerIndex by remember { mutableStateOf<Int?>(null) }
     var transferFor by remember { mutableStateOf<VaultFile?>(null) }
@@ -155,38 +154,91 @@ fun VaultScreen(
     var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
     var moreOpen by remember { mutableStateOf(false) }
     var actionFor by remember { mutableStateOf<VaultFile?>(null) }
+    var importOutcome by remember { mutableStateOf<ImportOutcome?>(null) }
 
     // Deleting the user's own photos must go through the OS dialog. The picked
     // URIs are DocumentsProvider URIs, so they must be mapped back to MediaStore
     // ids first — passing them straight to createDeleteRequest is what made the
     // confirmation dialog silently never appear.
+    var pendingDeleteCallback by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
+
     val deleteRequest = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult(),
-    ) { vm.endExternalIntent() }
+    ) { result ->
+        vm.endExternalIntent()
+        val deleted = result.resultCode == android.app.Activity.RESULT_OK
+        pendingDeleteCallback?.invoke(deleted)
+        pendingDeleteCallback = null
+    }
 
-    fun requestOriginalDelete(uris: List<Uri>) {
+    /** Maps a picked or shared URI to the MediaStore entry that can be deleted. */
+    fun mediaUriOf(uri: Uri): Uri? {
+        // getMediaUri only exists from Android 10; older versions are handled
+        // with the manual instruction instead of a crash.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+        return runCatching {
+            if (uri.authority?.startsWith("media") == true) uri
+            else MediaStore.getMediaUri(context, uri)
+        }.getOrNull()
+    }
+
+    fun requestOriginalDelete(uris: List<Uri>, onResult: (Boolean) -> Unit) {
         if (uris.isEmpty()) return
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            vm.showMessage(strings.deleteOriginalFailed)
+            // Before Android 11 there is no system delete request to show.
+            onResult(false)
             return
         }
-        val mediaUris = uris.mapNotNull { uri ->
-            runCatching {
-                if (uri.authority?.startsWith("media") == true) uri
-                else MediaStore.getMediaUri(context, uri)
-            }.getOrNull()
-        }
+        val mediaUris = uris.mapNotNull(::mediaUriOf)
         if (mediaUris.isEmpty()) {
-            vm.showMessage(strings.deleteOriginalFailed)
+            onResult(false)
             return
         }
         runCatching {
             val pending: IntentSender =
                 MediaStore.createDeleteRequest(context.contentResolver, mediaUris).intentSender
+            pendingDeleteCallback = onResult
             vm.beginExternalIntent()
             deleteRequest.launch(IntentSenderRequest.Builder(pending).build())
         }.onFailure {
-            vm.showMessage(strings.deleteOriginalFailed)
+            pendingDeleteCallback = null
+            onResult(false)
+        }
+    }
+
+    /**
+     * Tells the user exactly what happened to their originals after an import.
+     *
+     * This used to be invisible: the setting was off by default and lived in a
+     * sheet, so most people never learned that Pestoo can remove the gallery
+     * copy — which is the whole point of a private vault.
+     */
+    fun afterImport(imported: List<Uri>, originals: List<Uri>) {
+        if (imported.isEmpty()) {
+            // The sheet only makes sense when something arrived.
+            vm.showMessage(strings.importFailed)
+            return
+        }
+        val automatic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+        val deletable = if (automatic) originals.filter { mediaUriOf(it) != null } else originals
+        when {
+            deletable.isEmpty() ->
+                importOutcome = ImportOutcome(imported.size, emptyList(), false, null)
+
+            // No system delete request on this Android version: say so plainly
+            // instead of offering a button that cannot work.
+            !automatic ->
+                importOutcome = ImportOutcome(imported.size, deletable, true, false, manual = true)
+
+            vm.deleteOriginals -> {
+                importOutcome = ImportOutcome(imported.size, deletable, true, null)
+                requestOriginalDelete(deletable) { deleted ->
+                    importOutcome = importOutcome?.copy(deleted = deleted)
+                    if (deleted) vm.showMessage(strings.deleteOriginalDone)
+                }
+            }
+
+            else -> importOutcome = ImportOutcome(imported.size, deletable, false, null)
         }
     }
 
@@ -194,9 +246,7 @@ fun VaultScreen(
         contract = ActivityResultContracts.OpenMultipleDocuments(),
     ) { uris ->
         vm.endExternalIntent()
-        vm.addFiles(uris) { imported ->
-            if (deleteOriginals) requestOriginalDelete(imported)
-        }
+        vm.addFiles(uris) { imported -> afterImport(imported, imported) }
     }
 
     // .pestoo packages are picked through the same system picker; no storage
@@ -226,7 +276,8 @@ fun VaultScreen(
     LaunchedEffect(vm.pendingShare) {
         val waiting = vm.pendingShare
         if (waiting.isNotEmpty()) {
-            vm.addFiles(vm.consumePendingShare())
+            val originals = vm.consumeShareOriginals()
+            vm.addFiles(vm.consumePendingShare()) { imported -> afterImport(imported, originals) }
         }
     }
 
@@ -410,7 +461,7 @@ fun VaultScreen(
                 IconSquare(
                     icon = Icons.Filled.MoreVert,
                     onClick = { moreOpen = true },
-                    active = deleteOriginals || vm.kinds.isNotEmpty(),
+                    active = vm.deleteOriginals || vm.kinds.isNotEmpty(),
                 )
             }
 
@@ -423,6 +474,33 @@ fun VaultScreen(
                     items(children, key = { it.id }) { folder ->
                         FolderCard(folder = folder, onClick = { vm.openFolder(folder.id) })
                     }
+                }
+            }
+
+            // A quiet reminder that the gallery copies are still there. Shown
+            // only when the setting is off, so the normal case stays calm.
+            if (!vm.deleteOriginals) {
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.error.copy(alpha = 0.10f))
+                        .clickable { vm.updateDeleteOriginals(true) }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = strings.deleteOriginalsBanner,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = strings.deleteOriginalsEnable,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    )
                 }
             }
 
@@ -537,8 +615,8 @@ fun VaultScreen(
         if (filterOpen) {
             FilterSheet(
                 vm = vm,
-                deleteOriginals = deleteOriginals,
-                onToggleMove = { deleteOriginals = !deleteOriginals },
+                deleteOriginals = vm.deleteOriginals,
+                onToggleMove = { vm.updateDeleteOriginals(!vm.deleteOriginals) },
                 onDismiss = { filterOpen = false },
             )
         }
@@ -578,8 +656,8 @@ fun VaultScreen(
         if (moreOpen) {
             MoreActionsSheet(
                 vm = vm,
-                deleteOriginals = deleteOriginals,
-                onToggleMove = { deleteOriginals = !deleteOriginals },
+                deleteOriginals = vm.deleteOriginals,
+                onToggleMove = { vm.updateDeleteOriginals(!vm.deleteOriginals) },
                 onNewFolder = {
                     moreOpen = false
                     newFolderOpen = true
@@ -619,6 +697,132 @@ fun VaultScreen(
                 },
             )
         }
+
+        importOutcome?.let { outcome ->
+            ImportOutcomeSheet(
+                outcome = outcome,
+                onDeleteOriginals = {
+                    importOutcome = outcome.copy(deleteRequested = true, deleted = null)
+                    requestOriginalDelete(outcome.originals) { deleted ->
+                        importOutcome = importOutcome?.copy(deleted = deleted)
+                        if (deleted) vm.showMessage(strings.deleteOriginalDone)
+                    }
+                },
+                onEnableSetting = {
+                    vm.updateDeleteOriginals(true)
+                    onDeleteOriginals()
+                },
+                onDismiss = { importOutcome = null },
+            )
+        }
+
+        // Explained once, the first time the vault opens. A setting nobody
+        // notices protects nobody, so it gets a plain-language prompt with the
+        // safe default already selected.
+        if (!vm.deleteOriginalsHintSeen) {
+            DeleteOriginalsIntro(
+                onChoose = { enabled ->
+                    vm.updateDeleteOriginals(enabled)
+                    vm.markDeleteOriginalsHintSeen()
+                },
+            )
+        }
+    }
+}
+
+/**
+ * First-run explanation of the "remove originals" setting.
+ *
+ * Not dismissible by tapping outside: the whole point is that the user makes a
+ * choice, and both choices are spelled out instead of a silent default.
+ */
+@Composable
+private fun DeleteOriginalsIntro(onChoose: (Boolean) -> Unit) {
+    val strings = LocalStrings.current
+
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { /* the user must pick one of the two buttons */ },
+        title = { Text(strings.deleteOriginalsIntroTitle) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(strings.deleteOriginalsIntroBody)
+                Text(
+                    text = strings.moveModeHint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { onChoose(true) }) {
+                Text(strings.deleteOriginalsEnable)
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = { onChoose(false) }) {
+                Text(strings.deleteOriginalsKeep)
+            }
+        },
+    )
+}
+
+/** What happened to the files that were just added, and to their originals. */
+private data class ImportOutcome(
+    val imported: Int,
+    val originals: List<Uri>,
+    val deleteRequested: Boolean,
+    val deleted: Boolean?,
+    /** True when this Android version has no automatic delete prompt. */
+    val manual: Boolean = false,
+)
+
+/**
+ * Says plainly what happened to the gallery copies.
+ *
+ * The previous build only showed a one-line toast with a count, so a user who
+ * imported photos had no idea their originals were still visible in the
+ * gallery. This sheet always ends with an explicit statement and, when the
+ * copies are still there, a one-tap way to remove them.
+ */
+@Composable
+private fun ImportOutcomeSheet(
+    outcome: ImportOutcome,
+    onDeleteOriginals: () -> Unit,
+    onEnableSetting: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val strings = LocalStrings.current
+
+    ModalSheet(onDismiss = onDismiss) {
+        SheetHandle()
+        Text(strings.importDoneTitle, style = MaterialTheme.typography.headlineSmall)
+        Text(
+            text = strings.addedCount(outcome.imported),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+
+        when {
+            outcome.originals.isEmpty() -> NoticeBox(strings.importNoOriginals)
+
+            outcome.manual -> NoticeBox(strings.deleteOriginalManual, warning = true)
+
+            outcome.deleteRequested && outcome.deleted == null ->
+                NoticeBox(strings.importDeletePending)
+
+            outcome.deleted == true -> NoticeBox(strings.deleteOriginalDone)
+
+            outcome.deleteRequested && outcome.deleted == false -> {
+                NoticeBox(strings.importDeleteFailed, warning = true)
+                PrimaryButton(text = strings.deleteOriginals, onClick = onDeleteOriginals)
+            }
+
+            else -> {
+                NoticeBox(strings.importOriginalsKept, warning = true)
+                PrimaryButton(text = strings.deleteOriginals, onClick = onEnableSetting)
+            }
+        }
+
+        SecondaryButton(text = strings.done, onClick = onDismiss)
     }
 }
 

@@ -313,6 +313,20 @@ interface Strings {
     val moveMode: String
     val moveModeHint: String
     val deleteOriginalFailed: String
+    val deleteOriginalDone: String
+    val deleteOriginalManual: String
+    val importDoneTitle: String
+    val importFailed: String
+    val importOriginalsKept: String
+    val importNoOriginals: String
+    val importDeletePending: String
+    val importDeleteFailed: String
+    val deleteOriginalsIntroTitle: String
+    val deleteOriginalsIntroBody: String
+    val deleteOriginalsKeep: String
+    val deleteOriginalsBanner: String
+    val deleteOriginalsEnable: String
+    val done: String
     val storageLocation: String
 
     val settings: String
@@ -684,6 +698,26 @@ object Fa : Strings {
     override val moveMode = "حذف اصل فایل"
     override val moveModeHint = "بعد از اینکه فایل داخل مخزن ذخیره شد، اصل آن از گالری حذف شود"
     override val deleteOriginalFailed = "اندروید اجازهٔ حذف این فایل را نداد؛ خودت از گالری پاکش کن."
+    override val deleteOriginalDone = "اصل فایل‌ها از گالری پاک شد."
+    override val deleteOriginalManual =
+        "این نسخهٔ اندروید پنجرهٔ حذف خودکار ندارد؛ فایل‌ها را از گالری گوشی پاک کن."
+    override val importDoneTitle = "فایل‌ها اضافه شدند"
+    override val importFailed = "هیچ فایلی اضافه نشد. شاید فایل قابل خواندن نبود؛ دوباره امتحان کن."
+    override val importOriginalsKept =
+        "اصل این فایل‌ها هنوز در گالری گوشی است و هر کسی می‌تواند ببیندشان. حالا پاکشان کنیم؟"
+    override val importNoOriginals =
+        "این فایل‌ها از برنامهٔ دیگری فرستاده شدند و در گالری گوشی نبودند؛ فقط داخل مخزن هستند."
+    override val importDeletePending =
+        "پنجرهٔ اندروید باز شد؛ برای پاک‌کردن اصل فایل‌ها تأیید کن."
+    override val importDeleteFailed =
+        "اصل فایل‌ها پاک نشد. اگر پنجره را لغو کردی، دوباره امتحان کن."
+    override val deleteOriginalsIntroTitle = "اصل فایل‌ها را از گالری پاک کنیم؟"
+    override val deleteOriginalsIntroBody =
+        "پستو می‌تواند بعد از اینکه فایل را داخل مخزن ذخیره کرد، اصل آن را از گالری گوشی پاک کند. بدون این کار، عکس‌ها و ویدیوها همان‌جا می‌مانند و هر کسی می‌تواند ببیندشان.\n\nاندروید قبل از حذف، یک پنجرهٔ تأیید نشان می‌دهد؛ پستو هیچ‌وقت خودش چیزی را بی‌اجازه پاک نمی‌کند."
+    override val deleteOriginalsKeep = "فعلاً نگه دار"
+    override val deleteOriginalsBanner = "اصل فایل‌ها در گالری گوشی می‌ماند"
+    override val deleteOriginalsEnable = "روشن کن"
+    override val done = "بستن"
     override val storageLocation = "محل ذخیره"
 
     override val settings = "تنظیمات"
@@ -1060,6 +1094,26 @@ object En : Strings {
     override val moveMode = "Remove originals"
     override val moveModeHint = "After a file is saved in the vault, delete the original from your gallery"
     override val deleteOriginalFailed = "Android refused to delete this file; remove it from your gallery yourself."
+    override val deleteOriginalDone = "The originals were removed from your gallery."
+    override val deleteOriginalManual =
+        "This version of Android has no automatic delete prompt; remove the files from your gallery."
+    override val importDoneTitle = "Files added"
+    override val importFailed = "No file was added. The file may be unreadable; please try again."
+    override val importOriginalsKept =
+        "The originals are still in your gallery, where anyone can see them. Remove them now?"
+    override val importNoOriginals =
+        "These files were shared from another app and were not in your gallery; they exist only in the vault."
+    override val importDeletePending =
+        "The Android dialog is open; confirm it to remove the originals."
+    override val importDeleteFailed =
+        "The originals were not removed. If you cancelled the dialog, try again."
+    override val deleteOriginalsIntroTitle = "Remove originals from the gallery?"
+    override val deleteOriginalsIntroBody =
+        "After a file is saved in the vault, Pestoo can delete its copy from your gallery. Without that, the photo or video stays visible to anyone holding your phone.\n\nAndroid always shows its own confirmation first; Pestoo never deletes anything silently."
+    override val deleteOriginalsKeep = "Keep them for now"
+    override val deleteOriginalsBanner = "Originals stay in your gallery"
+    override val deleteOriginalsEnable = "Turn on"
+    override val done = "Close"
     override val storageLocation = "Stored in"
 
     override val settings = "Settings"

@@ -116,6 +116,22 @@ class LockPrefs(context: Context) {
         return true
     }
 
+    /**
+     * Whether the gallery copy is deleted after a file enters the vault.
+     *
+     * On by default: a vault that leaves every photo visible in the gallery
+     * protects nothing. The old build kept this as screen-local state that
+     * reset on every start and defaulted to off, so most users never found it.
+     */
+    var deleteOriginals: Boolean
+        get() = prefs.getBoolean(KEY_DELETE_ORIGINALS, true)
+        set(value) = prefs.edit().putBoolean(KEY_DELETE_ORIGINALS, value).apply()
+
+    /** True once the first-run explanation of the above has been shown. */
+    var deleteOriginalsHintSeen: Boolean
+        get() = prefs.getBoolean(KEY_DELETE_HINT, false)
+        set(value) = prefs.edit().putBoolean(KEY_DELETE_HINT, value).apply()
+
     fun clear() {
         prefs.edit().clear().apply()
     }
@@ -129,6 +145,8 @@ class LockPrefs(context: Context) {
         const val KEY_AUTO_LOCK = "lock.auto.delay"
         const val KEY_SCREENSHOTS = "lock.screenshots"
         const val KEY_SCREENSHOTS_AT = "lock.screenshots.at"
+        const val KEY_DELETE_ORIGINALS = "import.delete.originals"
+        const val KEY_DELETE_HINT = "import.delete.hint"
         const val KEY_SHARE_TARGET = "share.target"
         const val SCREENSHOT_WINDOW_MILLIS = 10 * 60 * 1000L
     }

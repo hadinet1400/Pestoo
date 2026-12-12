@@ -118,6 +118,20 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     var pendingShare by mutableStateOf<List<Uri>>(emptyList())
         private set
 
+    /**
+     * The original content URIs of the last share, kept only so the gallery
+     * copy can be offered for deletion once the file is safely in the vault.
+     * The cached copy alone would point at app storage, not at the gallery.
+     */
+    private var pendingShareOriginals: List<Uri> = emptyList()
+
+    /** Original URIs of the last share; consumed once, like [pendingShare]. */
+    fun consumeShareOriginals(): List<Uri> {
+        val waiting = pendingShareOriginals
+        pendingShareOriginals = emptyList()
+        return waiting
+    }
+
     private var backgroundedAt: Long? = null
 
     /**
@@ -141,6 +155,14 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     var shareTargetEnabled by mutableStateOf(true)
         private set
 
+    /** Delete the gallery copy after a file enters the vault. On by default. */
+    var deleteOriginals by mutableStateOf(true)
+        private set
+
+    /** True once the first-run explanation of that setting has been shown. */
+    var deleteOriginalsHintSeen by mutableStateOf(false)
+        private set
+
     /**
      * Bumped on every lock so the lock screen knows to offer the fingerprint
      * prompt again. A plain Boolean would not change when the app re-locks onto
@@ -159,6 +181,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             autoLockDelay = prefs.autoLockDelay
             shareTargetEnabled = prefs.shareTargetEnabled
             runCatching { ShareTargets.apply(application, shareTargetEnabled) }
+            deleteOriginals = prefs.deleteOriginals
+            deleteOriginalsHintSeen = prefs.deleteOriginalsHintSeen
             // A window that ran out while the app was closed must not reopen
             // itself; the allowance never survives longer than its window.
             prefs.expireScreenshots()
@@ -400,6 +424,16 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         runCatching { ShareTargets.apply(getApplication(), enabled) }
     }
 
+    fun updateDeleteOriginals(enabled: Boolean) {
+        deleteOriginals = enabled
+        prefs.deleteOriginals = enabled
+    }
+
+    fun markDeleteOriginalsHintSeen() {
+        deleteOriginalsHintSeen = true
+        prefs.deleteOriginalsHintSeen = true
+    }
+
     fun updateScreenshotsAllowed(allow: Boolean) {
         prefs.screenshotsAllowed = allow
         screenshotsAllowed = allow
@@ -452,7 +486,10 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             }
             if (payload != null) {
                 val cached = withContext(Dispatchers.IO) { cacheShare(application, payload) }
-                if (cached.isNotEmpty()) pendingShare = cached
+                if (cached.isNotEmpty()) {
+                    pendingShareOriginals = payload.uris
+                    pendingShare = cached
+                }
             }
         }
     }
@@ -569,7 +606,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                         }
                     }
                 }
-                message = if (imported.isNotEmpty()) imported.size.toString() else null
+                // The vault screen shows a result sheet with the details, so
+                // a duplicate count toast here would only get in its way.
                 refresh()
             } finally {
                 busy = false
