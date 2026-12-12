@@ -242,6 +242,15 @@ fun VaultScreen(
         }
     }
 
+    /** Deletes the originals of the last import and reports the OS result. */
+    fun deleteOriginalsNow(uris: List<Uri>) {
+        importOutcome = importOutcome?.copy(deleteRequested = true, deleted = null)
+        requestOriginalDelete(uris) { deleted ->
+            importOutcome = importOutcome?.copy(deleted = deleted)
+            if (deleted) vm.showMessage(strings.deleteOriginalDone)
+        }
+    }
+
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments(),
     ) { uris ->
@@ -701,16 +710,10 @@ fun VaultScreen(
         importOutcome?.let { outcome ->
             ImportOutcomeSheet(
                 outcome = outcome,
-                onDeleteOriginals = {
-                    importOutcome = outcome.copy(deleteRequested = true, deleted = null)
-                    requestOriginalDelete(outcome.originals) { deleted ->
-                        importOutcome = importOutcome?.copy(deleted = deleted)
-                        if (deleted) vm.showMessage(strings.deleteOriginalDone)
-                    }
-                },
+                onDeleteOriginals = { deleteOriginalsNow(outcome.originals) },
                 onEnableSetting = {
                     vm.updateDeleteOriginals(true)
-                    onDeleteOriginals()
+                    deleteOriginalsNow(outcome.originals)
                 },
                 onDismiss = { importOutcome = null },
             )
