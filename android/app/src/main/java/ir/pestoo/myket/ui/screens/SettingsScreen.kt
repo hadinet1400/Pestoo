@@ -74,6 +74,8 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
     var passcodeError by remember { mutableStateOf<String?>(null) }
     var customIconOpen by remember { mutableStateOf(false) }
     var screenshotSheet by remember { mutableStateOf(false) }
+    /** Non-null while the passcode sheet is open in "switch method" mode. */
+    var targetMethod by remember { mutableStateOf<LockMethod?>(null) }
 
     // The window is capped, so the remaining time must tick down while the
     // settings screen stays open.
@@ -179,7 +181,9 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
                                             if (!ok) biometricError = strings.biometricFailed
                                         }
                                     },
-                                    onFailure = { biometricError = strings.biometricFailed },
+                                    onFailure = { reason ->
+                                        if (reason != "CANCEL") biometricError = strings.biometricFailed
+                                    },
                                 )
                             }
                         },
@@ -207,12 +211,25 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
                         FilterChip(
                             text = strings.methodPin,
                             selected = vm.lockMethod == LockMethod.PIN,
-                            onClick = { vm.updateLockMethod(LockMethod.PIN) },
+                            onClick = {
+                                // Switching method needs a secret of the new
+                                // kind; flipping the setting alone would lock
+                                // the owner out, so it goes through the sheet.
+                                if (vm.lockMethod != LockMethod.PIN) {
+                                    targetMethod = LockMethod.PIN
+                                    passcodeSheet = true
+                                }
+                            },
                         )
                         FilterChip(
                             text = strings.methodPattern,
                             selected = vm.lockMethod == LockMethod.PATTERN,
-                            onClick = { vm.updateLockMethod(LockMethod.PATTERN) },
+                            onClick = {
+                                if (vm.lockMethod != LockMethod.PATTERN) {
+                                    targetMethod = LockMethod.PATTERN
+                                    passcodeSheet = true
+                                }
+                            },
                         )
                     }
                 }
@@ -254,7 +271,10 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
 
-                SettingsLink(strings.changePasscode) { passcodeSheet = true }
+                SettingsLink(strings.changePasscode) {
+                    targetMethod = null
+                    passcodeSheet = true
+                }
                 SettingsLink(strings.recoveryTitle) { recoverySheet = true }
                 SettingsLink(strings.disguise) { disguiseSheet = true }
                 SettingsLink(strings.customIcon) { customIconOpen = true }
@@ -333,11 +353,14 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
     }
 
     if (passcodeSheet) {
+        val target = targetMethod ?: vm.lockMethod
         ChangePasscodeSheet(
             method = vm.lockMethod,
+            targetMethod = target,
             errorText = passcodeError,
             onDismiss = {
                 passcodeSheet = false
+                targetMethod = null
                 passcodeError = null
             },
             onVerifyCurrent = { candidate, result ->
@@ -345,10 +368,17 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
             },
             onSubmit = { current, next ->
                 passcodeError = null
-                vm.changePasscode(current, next) { failure ->
+                // Captured before the change: the view model updates the
+                // method on success, so comparing afterwards would always
+                // report "unchanged".
+                val previous = vm.lockMethod
+                vm.changePasscode(current, next, target) { failure ->
                     if (failure == null) {
                         passcodeSheet = false
-                        vm.showMessage(strings.passcodeChanged)
+                        targetMethod = null
+                        vm.showMessage(
+                            if (target != previous) strings.methodChanged else strings.passcodeChanged,
+                        )
                     } else {
                         passcodeError = when (failure) {
                             "WRONG_CURRENT" -> strings.passcodeWrongCurrent

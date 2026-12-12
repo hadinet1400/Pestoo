@@ -182,7 +182,16 @@ fun AppRoot(vm: VaultViewModel) {
                                             if (!ok) vm.showMessage(locale.strings.biometricFailed)
                                         }
                                     },
-                                    onFailure = { vm.showMessage(locale.strings.biometricFailed) },
+                                    onFailure = { reason ->
+                                        when (reason) {
+                                            "CANCEL" -> Unit
+                                            "BIOMETRIC_INVALID" -> {
+                                                vm.disableBiometric()
+                                                vm.showMessage(locale.strings.biometricExpired)
+                                            }
+                                            else -> vm.showMessage(locale.strings.biometricFailed)
+                                        }
+                                    },
                                 )
                             }
                         },
@@ -202,6 +211,7 @@ fun AppRoot(vm: VaultViewModel) {
                         error = vm.unlockError,
                         biometricAvailable = vm.biometricAvailable(),
                         biometricEnrolled = vm.biometricEnrolled(),
+                        lockGeneration = vm.lockGeneration,
                         onUnlock = vm::unlock,
                         onUnlockWithRecovery = vm::unlockWithRecovery,
                         onBiometric = {
@@ -215,7 +225,16 @@ fun AppRoot(vm: VaultViewModel) {
                                     title = locale.strings.biometricPrompt,
                                     negative = locale.strings.cancel,
                                     onKey = vm::adoptBiometricKey,
-                                    onFailure = { vm.showMessage(locale.strings.biometricFailed) },
+                                    onFailure = { reason ->
+                                        when (reason) {
+                                            "CANCEL" -> Unit
+                                            "BIOMETRIC_INVALID" -> {
+                                                vm.disableBiometric()
+                                                vm.showMessage(locale.strings.biometricExpired)
+                                            }
+                                            else -> vm.showMessage(locale.strings.biometricFailed)
+                                        }
+                                    },
                                 )
                             }
                         },

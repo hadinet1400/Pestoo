@@ -277,6 +277,11 @@ interface Strings {
     val confirmPattern: String
     val biometricPrompt: String
     val biometricFailed: String
+    val biometricExpired: String
+    val methodChanged: String
+    val switchMethodTitle: String
+    val switchMethodVerify: String
+    val switchMethodNew: String
     val enableBiometric: String
     val disableBiometric: String
     val biometricUnavailable: String
@@ -637,11 +642,17 @@ object Fa : Strings {
     override val methodPin = "پین"
     override val methodPattern = "الگو"
     override val methodFingerprint = "اثر انگشت"
-    override val patternHint = "حداقل ۶ نقطه را به هم وصل کن"
-    override val patternTooShort = "الگو باید حداقل ۶ نقطه باشد."
+    override val patternHint = "حداقل ۴ نقطه را به هم وصل کن"
+    override val patternTooShort = "الگو باید حداقل ۴ نقطه باشد."
     override val confirmPattern = "الگو را تکرار کن"
     override val biometricPrompt = "برای باز کردن، اثر انگشت بگذار"
     override val biometricFailed = "تشخیص اثر انگشت انجام نشد."
+    override val biometricExpired =
+        "اثر انگشت این گوشی عوض شده و دیگر باز نمی‌کند. با رمز وارد شو و بعد از تنظیمات دوباره روشنش کن."
+    override val methodChanged = "روش قفل و رمز تازه ذخیره شد."
+    override val switchMethodTitle = "عوض کردن روش قفل"
+    override val switchMethodVerify = "اول رمز فعلی را با روش فعلی بزن."
+    override val switchMethodNew = "حالا رمز تازه را با روش جدید بساز. از این به بعد با همین وارد می‌شوی."
     override val enableBiometric = "فعال‌کردن اثر انگشت"
     override val disableBiometric = "خاموش‌کردن اثر انگشت"
     override val biometricUnavailable = "این گوشی اثر انگشت فعال ندارد."
@@ -1007,11 +1018,17 @@ object En : Strings {
     override val methodPin = "PIN"
     override val methodPattern = "Pattern"
     override val methodFingerprint = "Fingerprint"
-    override val patternHint = "Connect at least 6 dots"
-    override val patternTooShort = "Pattern must use at least 6 dots."
+    override val patternHint = "Connect at least 4 dots"
+    override val patternTooShort = "Pattern must use at least 4 dots."
     override val confirmPattern = "Repeat pattern"
     override val biometricPrompt = "Touch the sensor to unlock"
     override val biometricFailed = "Fingerprint was not recognised."
+    override val biometricExpired =
+        "The fingerprints on this phone changed and can no longer unlock. Sign in with your passcode, then turn it on again in Settings."
+    override val methodChanged = "The lock method and new passcode were saved."
+    override val switchMethodTitle = "Change lock method"
+    override val switchMethodVerify = "First enter your current passcode the current way."
+    override val switchMethodNew = "Now create the new passcode with the new method. From now on this is what you use."
     override val enableBiometric = "Enable fingerprint"
     override val disableBiometric = "Disable fingerprint"
     override val biometricUnavailable = "This device has no enrolled fingerprint."

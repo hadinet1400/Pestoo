@@ -20,7 +20,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -34,6 +36,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import ir.pestoo.myket.crypto.Crypto
 import ir.pestoo.myket.data.LockMethod
 import ir.pestoo.myket.ui.FilterChip
 import ir.pestoo.myket.ui.LocalStrings
@@ -45,6 +50,9 @@ import ir.pestoo.myket.ui.TextButtonRow
 
 private const val MIN_PIN = 6
 private const val MIN_PATTERN = 4
+
+/** The hard floor the repository enforces; unlocking must never be stricter. */
+private const val MIN_PASSCODE = Crypto.MIN_PASSCODE
 
 @Composable
 fun SetupScreen(
@@ -69,7 +77,11 @@ fun SetupScreen(
 
     fun submit(secret: String) {
         error = null
-        if (secret.length < MIN_PIN) {
+        // A pattern is drawn as dots and four is a legitimate length; only a
+        // numeric PIN needs the stricter rule. Using one limit for both
+        // rejected valid four-dot patterns.
+        val minimum = if (method == LockMethod.PATTERN) MIN_PATTERN else MIN_PIN
+        if (secret.length < minimum) {
             error = if (method == LockMethod.PATTERN) strings.patternTooShort else strings.passcodeTooShort
             return
         }
@@ -306,10 +318,32 @@ fun UnlockScreen(
     onUnlock: (String) -> Unit,
     onUnlockWithRecovery: (String) -> Unit,
     onBiometric: () -> Unit,
+    /** Incremented by the view model on every lock, so the prompt reopens. */
+    lockGeneration: Int = 0,
 ) {
     val strings = LocalStrings.current
     var value by remember { mutableStateOf("") }
     var recoveryMode by remember { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    // The fingerprint prompt opens by itself as soon as the lock screen
+    // appears. Making the user tap a button first defeats the point of having
+    // biometrics at all. It fires once per lock: cancelling does not loop it.
+    LaunchedEffect(lockGeneration, biometricAvailable, biometricEnrolled) {
+        if (!biometricAvailable || !biometricEnrolled) return@LaunchedEffect
+        // BiometricPrompt is a fragment and cannot be shown before the activity
+        // is resumed, or Android throws "state saved".
+        kotlinx.coroutines.delay(350)
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            onBiometric()
+        }
+    }
+
+    // A rejected passcode must not stay in the field, or pressing "unlock"
+    // again would silently repeat the same wrong value.
+    LaunchedEffect(error) {
+        if (error != null) value = ""
+    }
 
     PageContainer {
         Column(
@@ -332,7 +366,9 @@ fun UnlockScreen(
                 RecoveryInput(onSubmit = onUnlockWithRecovery)
             } else if (method == LockMethod.PATTERN) {
                 PatternLock(onComplete = { pattern ->
-                    if (pattern.length >= MIN_PIN) onUnlock(pattern)
+                    // Four dots is a valid pattern; the strict six-character
+                    // rule only applies to numeric PINs.
+                    if (pattern.length >= MIN_PATTERN) onUnlock(pattern)
                 })
             } else {
                 PinEntry(
@@ -342,14 +378,20 @@ fun UnlockScreen(
                 )
                 PrimaryButton(
                     text = if (busy) strings.encrypting else strings.unlockButton,
-                    enabled = !busy && value.length >= MIN_PIN,
+                    // Unlocking must stay possible for a passcode created by an
+                    // older build, where four characters were allowed.
+                    enabled = !busy && value.length >= MIN_PASSCODE,
                     onClick = { onUnlock(value) },
                 )
             }
 
             if (error != null) {
                 Text(
-                    text = strings.wrongPasscode,
+                    text = if (error == "DECRYPT_FAILED" || error == "BIOMETRIC_INVALID") {
+                        strings.biometricExpired
+                    } else {
+                        strings.wrongPasscode
+                    },
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -399,21 +441,17 @@ private fun RecoveryInput(onSubmit: (String) -> Unit) {
 }
 
 /**
- * Changing the lock secret.
- *
- * Three explicit steps — current, new, repeat — instead of one field and a
- * recovery code. The old version asked for the recovery code, which most users
- * never wrote down, so changing the passcode looked broken.
- */
-/**
- * Changing the lock secret.
+ * Changing the lock secret, and optionally the lock method with it.
  *
  * Three explicit steps: current → new → repeat. The current secret is verified
- * with the real key before the user is asked for a new one, so a wrong entry
+ * against the real key before the user is asked for a new one, so a wrong entry
  * fails immediately instead of after typing everything twice.
  *
- * Both lock methods get a visible confirm button. A pattern used to advance only
- * on the gesture ending, which made it unclear whether anything was accepted.
+ * [method] is how the *current* secret is entered; [targetMethod] is how the
+ * *new* one is entered. Keeping them separate is what makes switching between
+ * a PIN and a pattern safe: the old code flipped the stored method on a chip
+ * tap without ever creating a secret of the new kind, which locked the owner
+ * out of their own vault.
  */
 @Composable
 fun ChangePasscodeSheet(
@@ -422,6 +460,7 @@ fun ChangePasscodeSheet(
     onVerifyCurrent: (String, (Boolean) -> Unit) -> Unit,
     onSubmit: (current: String, next: String) -> Unit,
     errorText: String? = null,
+    targetMethod: LockMethod = method,
 ) {
     val strings = LocalStrings.current
     var step by remember { mutableStateOf(0) }
@@ -431,8 +470,14 @@ fun ChangePasscodeSheet(
     var localError by remember { mutableStateOf<String?>(null) }
     var checking by remember { mutableStateOf(false) }
 
-    val isPattern = method == LockMethod.PATTERN
-    val minLength = if (isPattern) MIN_PATTERN else MIN_PIN
+    val switching = targetMethod != method
+    // Step 0 is always the old secret, entered the old way.
+    val isPattern = if (step == 0) method == LockMethod.PATTERN else targetMethod == LockMethod.PATTERN
+    val minLength = when {
+        step == 0 -> if (method == LockMethod.PATTERN) MIN_PATTERN else MIN_PIN
+        isPattern -> MIN_PATTERN
+        else -> MIN_PIN
+    }
     val shown = when (step) {
         0 -> current
         1 -> next
@@ -488,7 +533,16 @@ fun ChangePasscodeSheet(
 
     ir.pestoo.myket.ui.ModalSheet(onDismiss = onDismiss) {
         ir.pestoo.myket.ui.SheetHandle()
-        Text(strings.changePasscode, style = MaterialTheme.typography.headlineSmall)
+        Text(
+            text = if (switching) strings.switchMethodTitle else strings.changePasscode,
+            style = MaterialTheme.typography.headlineSmall,
+        )
+
+        if (switching) {
+            NoticeBox(
+                if (step == 0) strings.switchMethodVerify else strings.switchMethodNew,
+            )
+        }
 
         Text(
             text = when (step) {
@@ -513,26 +567,29 @@ fun ChangePasscodeSheet(
             }
         }
 
-        if (isPattern) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                PatternLock(onComplete = { drawn -> setShown(drawn) })
-                Text(
-                    text = if (shown.isEmpty()) strings.patternHint else "•".repeat(shown.length),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (shown.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant
-                    else MaterialTheme.colorScheme.primary,
+        // Keyed by step so a half-drawn pattern does not leak into the next one.
+        key(step) {
+            if (isPattern) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    PatternLock(onComplete = { drawn -> setShown(drawn) })
+                    Text(
+                        text = if (shown.isEmpty()) strings.patternHint else "•".repeat(shown.length),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (shown.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant
+                        else MaterialTheme.colorScheme.primary,
+                    )
+                }
+            } else {
+                PinEntry(
+                    value = shown,
+                    onDigit = { digit -> if (shown.length < 12) setShown(shown + digit) },
+                    onBackspace = { if (shown.isNotEmpty()) setShown(shown.dropLast(1)) },
                 )
             }
-        } else {
-            PinEntry(
-                value = shown,
-                onDigit = { digit -> if (shown.length < 12) setShown(shown + digit) },
-                onBackspace = { if (shown.isNotEmpty()) setShown(shown.dropLast(1)) },
-            )
         }
 
         val message = localError ?: errorText
@@ -625,7 +682,8 @@ fun RecoveryCodeSheet(
             }
             PrimaryButton(
                 text = strings.newRecoveryCode,
-                enabled = secret.length >= MIN_PIN,
+                // A pattern user must not be blocked by the six-character PIN rule.
+                enabled = secret.length >= if (method == LockMethod.PATTERN) MIN_PATTERN else MIN_PIN,
                 onClick = {
                     val result = onRotate(secret)
                     if (result == null) {

@@ -141,6 +141,14 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     var shareTargetEnabled by mutableStateOf(true)
         private set
 
+    /**
+     * Bumped on every lock so the lock screen knows to offer the fingerprint
+     * prompt again. A plain Boolean would not change when the app re-locks onto
+     * an already-locked stage.
+     */
+    var lockGeneration by mutableStateOf(0)
+        private set
+
     init {
         viewModelScope.launch {
             lockMethod = prefs.lockMethod
@@ -179,12 +187,13 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     // ------------------------------------------------------------ lifecycle
 
-    /** Switches the lock method; the secret itself is set on the next change. */
-    fun updateLockMethod(method: LockMethod) {
-        lockMethod = method
-        prefs.lockMethod = method
-    }
-
+    /**
+     * Switches the lock method.
+     *
+     * Never call this on its own: a method without a matching secret locks the
+     * owner out. The settings screen changes it through [changePasscode], which
+     * creates the new secret and the new method together.
+     */
     fun chooseLockMethod(method: LockMethod) {
         lockMethod = method
         prefs.lockMethod = method
@@ -273,7 +282,11 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 refresh()
                 stage = Stage.Vault
             } catch (_: Exception) {
-                unlockError = "DECRYPT_FAILED"
+                // The stored blob no longer opens the vault: the phone's
+                // fingerprints changed or the keystore key was invalidated.
+                // Drop it so the lock screen stops offering a broken prompt.
+                disableBiometric()
+                unlockError = "BIOMETRIC_INVALID"
             } finally {
                 busy = false
             }
@@ -313,6 +326,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             kinds = emptySet()
             scope = Scope.ACTIVE
             currentFolderId = null
+            lockGeneration += 1
             stage = when {
                 disguiseEnabled && disguiseType == DisguiseType.HIDDEN -> Stage.Locked
                 disguiseEnabled -> Stage.Disguise
@@ -677,6 +691,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun changePasscode(
         currentPasscode: String,
         newPasscode: String,
+        targetMethod: LockMethod = lockMethod,
         onDone: (String?) -> Unit,
     ) {
         viewModelScope.launch {
@@ -689,8 +704,13 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                         },
                     )
             }
-            // Keep the stored lock method in step with the new secret.
-            prefs.lockMethod = lockMethod
+            // The method is only switched once the new secret actually exists,
+            // otherwise the lock screen would ask for a kind of secret the user
+            // never created.
+            if (result == null) {
+                lockMethod = targetMethod
+                prefs.lockMethod = targetMethod
+            }
             onDone(result)
         }
     }

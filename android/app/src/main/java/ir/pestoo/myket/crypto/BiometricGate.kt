@@ -53,9 +53,14 @@ class BiometricGate(private val context: Context) {
     fun decryptionRequest(): Pair<Cipher, ByteArray>? {
         val iv = prefs.getString(KEY_IV, null)?.let(::decode) ?: return null
         val blob = prefs.getString(KEY_BLOB, null)?.let(::decode) ?: return null
-        val cipher = Cipher.getInstance(TRANSFORMATION).apply {
-            init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, iv))
-        }
+        // Enrolling a new fingerprint invalidates the keystore key and init
+        // throws. That is expected, not a crash: the caller falls back to the
+        // passcode and drops the stale entry.
+        val cipher = runCatching {
+            Cipher.getInstance(TRANSFORMATION).apply {
+                init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, iv))
+            }
+        }.getOrNull() ?: return null
         return cipher to blob
     }
 
@@ -91,6 +96,19 @@ class BiometricGate(private val context: Context) {
         private const val KEY_IV = "iv"
         private const val KEY_BLOB = "blob"
 
+        /**
+         * Closing the prompt is not a failure worth a toast; a real error
+         * (lockout, sensor unavailable) still is.
+         */
+        private fun cancelOrError(errorCode: Int, errString: CharSequence): String = when (errorCode) {
+            BiometricPrompt.ERROR_USER_CANCELED,
+            BiometricPrompt.ERROR_NEGATIVE_BUTTON,
+            BiometricPrompt.ERROR_CANCELED,
+            -> "CANCEL"
+
+            else -> errString.toString()
+        }
+
         private fun encode(bytes: ByteArray) = Base64.encodeToString(bytes, Base64.NO_WRAP)
         private fun decode(text: String) = Base64.decode(text, Base64.NO_WRAP)
 
@@ -122,7 +140,7 @@ class BiometricGate(private val context: Context) {
                     }
 
                     override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                        onFailure(errString.toString())
+                        onFailure(cancelOrError(errorCode, errString))
                     }
                 },
             )
@@ -149,7 +167,9 @@ class BiometricGate(private val context: Context) {
         ) {
             val request = gate.decryptionRequest()
             if (request == null) {
-                onFailure("NOT_ENROLLED")
+                // Stored blob present but unusable means the key was
+                // invalidated, which needs a different message than "not set up".
+                onFailure(if (gate.isEnrolled()) "BIOMETRIC_INVALID" else "NOT_ENROLLED")
                 return
             }
             val (cipher, blob) = request
@@ -168,7 +188,7 @@ class BiometricGate(private val context: Context) {
                     }
 
                     override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                        onFailure(errString.toString())
+                        onFailure(cancelOrError(errorCode, errString))
                     }
                 },
             )
