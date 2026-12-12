@@ -258,6 +258,30 @@ fun SettingsScreen(vm: VaultViewModel, onBack: () -> Unit) {
                 SettingsLink(strings.recoveryTitle) { recoverySheet = true }
                 SettingsLink(strings.disguise) { disguiseSheet = true }
                 SettingsLink(strings.customIcon) { customIconOpen = true }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = strings.shareTargetTitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(
+                            text = strings.shareTargetHint,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = vm.shareTargetEnabled,
+                        onCheckedChange = { vm.updateShareTargetEnabled(it) },
+                    )
+                }
+
                 SettingsLink(
                     if (vm.screenshotsAllowed) {
                         "${strings.screenshotAccess} · ${strings.screenshotActive}"

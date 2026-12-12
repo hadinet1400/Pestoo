@@ -75,6 +75,17 @@ class LockPrefs(context: Context) {
         set(value) = prefs.edit().putString(KEY_AUTO_LOCK, value.name).apply()
 
     /**
+     * Whether Pestoo appears in other apps' share sheets.
+     *
+     * On by default: sharing a photo from a gallery straight into the vault is
+     * the main way files get in. It can be turned off because the share sheet
+     * shows the app's name to anyone looking at the phone.
+     */
+    var shareTargetEnabled: Boolean
+        get() = prefs.getBoolean(KEY_SHARE_TARGET, true)
+        set(value) = prefs.edit().putBoolean(KEY_SHARE_TARGET, value).apply()
+
+    /**
      * Screenshot allowance, used only to capture store screenshots.
      *
      * While it is on, FLAG_SECURE is lifted so the app can be captured by the
@@ -118,6 +129,7 @@ class LockPrefs(context: Context) {
         const val KEY_AUTO_LOCK = "lock.auto.delay"
         const val KEY_SCREENSHOTS = "lock.screenshots"
         const val KEY_SCREENSHOTS_AT = "lock.screenshots.at"
+        const val KEY_SHARE_TARGET = "share.target"
         const val SCREENSHOT_WINDOW_MILLIS = 10 * 60 * 1000L
     }
 }

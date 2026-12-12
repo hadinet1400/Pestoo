@@ -199,6 +199,8 @@ interface Strings {
     val customIconNameOnly: String
     val customIconHideMain: String
     val customIconHideMainHint: String
+    val shareTargetTitle: String
+    val shareTargetHint: String
     val screenshotAccess: String
     val screenshotActive: String
     val screenshotActiveBody: (Int) -> String
@@ -555,6 +557,9 @@ object Fa : Strings {
     override val customIconHideMain = "پنهان‌کردن آیکون اصلی"
     override val customIconHideMainHint =
         "اگر روشن باشد، فقط آیکون دلخواه روی صفحه می‌ماند. مطمئن شو آیکون ساخته شده، وگرنه برنامه را از تنظیمات گوشی باز کن."
+    override val shareTargetTitle = "دریافت فایل از همهٔ برنامه‌ها"
+    override val shareTargetHint =
+        "پستو در منوی «اشتراک‌گذاری» همهٔ برنامه‌ها دیده می‌شود: گالری، پیام‌رسان، مرورگر و مدیریت فایل. اگر استتار روشن است و نمی‌خواهی اسم پستو در آن منو دیده شود، خاموشش کن."
     override val screenshotAccess = "اجازهٔ عکس صفحه"
     override val screenshotActive = "فعال است"
     override val screenshotActiveBody: (Int) -> String = { minutes ->
@@ -922,6 +927,9 @@ object En : Strings {
     override val customIconHideMain = "Hide the main icon"
     override val customIconHideMainHint =
         "When on, only the custom icon remains. Make sure it was created first, otherwise open the app from system settings."
+    override val shareTargetTitle = "Receive files from any app"
+    override val shareTargetHint =
+        "Pestoo appears in the share sheet of every app: gallery, messengers, browsers and file managers. Turn it off if a disguise is active and you do not want the name visible there."
     override val screenshotAccess = "Allow screenshots"
     override val screenshotActive = "On"
     override val screenshotActiveBody: (Int) -> String = { minutes ->

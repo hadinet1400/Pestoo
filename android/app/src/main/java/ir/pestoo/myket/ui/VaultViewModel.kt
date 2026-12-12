@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import ir.pestoo.myket.IncomingPackage
 import ir.pestoo.myket.crypto.BiometricGate
 import ir.pestoo.myket.data.DisguiseType
 import ir.pestoo.myket.data.FileKind
@@ -15,6 +16,7 @@ import ir.pestoo.myket.data.LauncherIcons
 import ir.pestoo.myket.data.LockMethod
 import ir.pestoo.myket.data.LockPrefs
 import ir.pestoo.myket.data.Scope
+import ir.pestoo.myket.data.ShareTargets
 import ir.pestoo.myket.data.SortKey
 import ir.pestoo.myket.data.VaultFile
 import ir.pestoo.myket.data.VaultFolder
@@ -112,6 +114,10 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     var pendingImport by mutableStateOf<Uri?>(null)
         private set
 
+    /** Files another app shared, cached and waiting for the vault to open. */
+    var pendingShare by mutableStateOf<List<Uri>>(emptyList())
+        private set
+
     private var backgroundedAt: Long? = null
 
     /**
@@ -131,6 +137,10 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     var screenshotsRemainingMinutes by mutableStateOf(0L)
         private set
 
+    /** Whether other apps can share files into Pestoo. */
+    var shareTargetEnabled by mutableStateOf(true)
+        private set
+
     init {
         viewModelScope.launch {
             lockMethod = prefs.lockMethod
@@ -139,6 +149,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             disguiseEnabled = prefs.disguiseEnabled && prefs.disguiseCode.length >= 4
             disguiseCode = prefs.disguiseCode
             autoLockDelay = prefs.autoLockDelay
+            shareTargetEnabled = prefs.shareTargetEnabled
+            runCatching { ShareTargets.apply(application, shareTargetEnabled) }
             // A window that ran out while the app was closed must not reopen
             // itself; the allowance never survives longer than its window.
             prefs.expireScreenshots()
@@ -368,6 +380,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
      * passcode first: this is the only switch that lets other apps capture the
      * vault, so it is treated like changing the passcode, not like a setting.
      */
+    fun updateShareTargetEnabled(enabled: Boolean) {
+        shareTargetEnabled = enabled
+        prefs.shareTargetEnabled = enabled
+        runCatching { ShareTargets.apply(getApplication(), enabled) }
+    }
+
     fun updateScreenshotsAllowed(allow: Boolean) {
         prefs.screenshotsAllowed = allow
         screenshotsAllowed = allow
@@ -398,27 +416,105 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Copies a package that another app shared with us into our own cache.
-     * The read grant from the sending app does not survive until unlock, so the
-     * bytes are taken now and imported later.
+     * Copies whatever another app shared into our own cache.
+     *
+     * The read grant from the sending app does not survive until unlock, so
+     * the bytes are taken now and imported later. A transfer package keeps its
+     * own slot because it needs the transfer code; everything else is a plain
+     * file import that runs as soon as the vault is open.
      */
     fun checkIncomingPackage() {
-        val uri = ir.pestoo.myket.IncomingPackage.uri ?: return
-        ir.pestoo.myket.IncomingPackage.uri = null
+        val packageUri = IncomingPackage.takePackage()
+        val payload = IncomingPackage.takePayload()
+        if (packageUri == null && payload == null) return
+
         viewModelScope.launch {
-            val cached = withContext(Dispatchers.IO) {
-                runCatching {
-                    val dir = File(getApplication<Application>().cacheDir, "incoming")
-                        .apply { mkdirs() }
-                    val target = File(dir, "incoming.pestoo")
-                    getApplication<Application>().contentResolver.openInputStream(uri)
-                        ?.use { input -> target.outputStream().use { input.copyTo(it) } }
-                    target
-                }.getOrNull()
+            val application = getApplication<Application>()
+            if (packageUri != null) {
+                val cached = withContext(Dispatchers.IO) {
+                    copyToCache(application, packageUri, "incoming.pestoo")
+                }
+                if (cached != null) pendingImport = Uri.fromFile(cached)
             }
-            if (cached != null) pendingImport = Uri.fromFile(cached)
+            if (payload != null) {
+                val cached = withContext(Dispatchers.IO) { cacheShare(application, payload) }
+                if (cached.isNotEmpty()) pendingShare = cached
+            }
         }
     }
+
+    /** Hands the waiting share to the vault screen, which imports it. */
+    fun consumePendingShare(): List<Uri> {
+        val waiting = pendingShare
+        pendingShare = emptyList()
+        return waiting
+    }
+
+    private fun cacheShare(
+        application: Application,
+        payload: IncomingPackage.Payload,
+    ): List<Uri> {
+        val out = mutableListOf<Uri>()
+        payload.uris.forEachIndexed { index, uri ->
+            val name = sharedName(application, uri, index)
+            copyToCache(application, uri, name)?.let { out += Uri.fromFile(it) }
+        }
+        // Text-only shares (a link from a browser, a note from a chat) become
+        // a small text file, so nothing the user sent is silently dropped.
+        val text = payload.text
+        if (out.isEmpty() && !text.isNullOrBlank()) {
+            val dir = File(application.cacheDir, "share").apply { mkdirs() }
+            val file = File(dir, "shared-${System.currentTimeMillis()}.txt")
+            runCatching {
+                file.writeText(text)
+                out += Uri.fromFile(file)
+            }
+        }
+        return out
+    }
+
+    /** Keeps the sender's file name so the vault listing stays readable. */
+    private fun sharedName(application: Application, uri: Uri, index: Int): String {
+        val display = runCatching {
+            application.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                val column = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                if (column >= 0 && cursor.moveToFirst()) cursor.getString(column) else null
+            }
+        }.getOrNull()
+        val safe = display
+            ?.substringAfterLast('/')
+            ?.substringAfterLast('\\')
+            ?.replace(Regex("[\\u0000-\\u001f]"), "")
+            ?.take(120)
+            ?.takeIf { it.isNotBlank() }
+        if (safe != null) return safe
+        val extension = runCatching {
+            android.webkit.MimeTypeMap.getSingleton()
+                .getExtensionFromMimeType(application.contentResolver.getType(uri))
+        }.getOrNull()
+        return if (extension != null) "shared-${index + 1}.$extension" else "shared-${index + 1}"
+    }
+
+    private fun copyToCache(
+        application: Application,
+        uri: Uri,
+        name: String,
+    ): File? = runCatching {
+        val dir = File(application.cacheDir, "share").apply { mkdirs() }
+        // A batch can copy several files in the same millisecond, so the name
+        // needs its own unique prefix.
+        val prefix = java.util.UUID.randomUUID().toString().take(8)
+        val target = File(dir, "$prefix-${name.takeLast(80)}")
+        val copied = application.contentResolver.openInputStream(uri)?.use { input ->
+            target.outputStream().use { input.copyTo(it) }
+        }
+        if (copied == null || target.length() == 0L) {
+            target.delete()
+            null
+        } else {
+            target
+        }
+    }.getOrNull()
 
     fun consumePendingImport() {
         pendingImport = null

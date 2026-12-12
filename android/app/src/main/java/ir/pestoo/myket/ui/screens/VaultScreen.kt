@@ -221,6 +221,15 @@ fun VaultScreen(
         }
     }
 
+    // Files shared from any other app were cached while the vault was still
+    // locked; now that it is open they can be encrypted into the vault.
+    LaunchedEffect(vm.pendingShare) {
+        val waiting = vm.pendingShare
+        if (waiting.isNotEmpty()) {
+            vm.addFiles(vm.consumePendingShare())
+        }
+    }
+
     val breadcrumb = remember(vm.folders, vm.currentFolderId) {
         folderPath(vm.folders, vm.currentFolderId)
     }

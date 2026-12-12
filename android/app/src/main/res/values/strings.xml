@@ -11,4 +11,5 @@
     <string name="app_name_clock">ساعت جهانی</string>
     <string name="app_name_converter">مبدل واحد</string>
     <string name="app_name_battery">باتری</string>
+    <string name="share_target_label">ذخیره در پستو</string>
 </resources>

@@ -78,6 +78,9 @@ fun AppRoot(vm: VaultViewModel) {
             when (event) {
                 Lifecycle.Event.ON_STOP -> vm.onEnterBackground()
                 Lifecycle.Event.ON_START -> vm.onReturnForeground()
+                // A share can also arrive while the app is already on screen;
+                // onNewIntent does not re-run ON_START in that case.
+                Lifecycle.Event.ON_RESUME -> vm.checkIncomingPackage()
                 else -> Unit
             }
         }

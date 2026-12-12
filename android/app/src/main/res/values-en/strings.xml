@@ -11,4 +11,5 @@
     <string name="app_name_clock">World clock</string>
     <string name="app_name_converter">Unit converter</string>
     <string name="app_name_battery">Battery</string>
+    <string name="share_target_label">Save to Pestoo</string>
 </resources>
